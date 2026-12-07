@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PARKLY GPS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<style>
+:root{--panel:#111114;--line:#26262b;--tx:#f4f4f4;--mut:#8d8d96;--y:#ffd60a;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.w{max-width:520px;margin:0 auto;padding:16px}
+h1{font-size:20px;letter-spacing:.35em;margin:4px 0 12px;font-weight:800}h1 b{color:var(--y)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:11px;letter-spacing:.14em;color:var(--mut);margin:0 0 8px;text-transform:uppercase}
+.row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #1b1b20}
+.row:last-child{border:0}.row span:first-child{color:var(--mut)}
+button,a.btn{display:block;width:100%;font:inherit;font-weight:800;border-radius:12px;border:1px solid var(--line);background:#0a0a0c;color:var(--tx);padding:15px;text-align:center;text-decoration:none;cursor:pointer;margin-top:8px}
+.pri{background:var(--y);color:#000;border-color:var(--y);box-shadow:0 0 22px #ffd60a55;font-size:17px}
+.dan{color:var(--bad)}
+button:disabled{opacity:.5}
+.mut{color:var(--mut);font-size:13px}
+.st{font-weight:800;letter-spacing:.05em}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--y)}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>PARK<b>LY</b> GPS</h1>
+<div class="card"><h2>Vehículo</h2><div class="row"><span>Identificador</span><span id="vid"></span></div><div class="row"><span>Estado</span><span class="st" id="st">SIN UBICACIÓN</span></div></div>
+<div class="card" id="pos" hidden><h2>Posición obtenida (aún sin guardar)</h2>
+<div class="row"><span>Latitud</span><span id="la"></span></div>
+<div class="row"><span>Longitud</span><span id="lo"></span></div>
+<div class="row"><span>Precisión</span><span id="ac"></span></div>
+<div class="row"><span>Fecha y hora</span><span id="ts"></span></div>
+<p class="mut" id="wn"></p></div>
+<button class="pri" id="get">OBTENER MI UBICACIÓN</button>
+<button class="pri" id="save" hidden>GUARDAR APARCAMIENTO</button>
+<a class="btn" id="send" hidden target="_blank" rel="noopener">ENVIAR A PARKLY EN CLAUDE</a>
+<p class="mut" id="msg"></p>
+<div class="card" style="margin-top:14px"><h2>Historial en este móvil</h2><div id="hist"><span class="mut">Sin aparcamientos guardados</span></div></div>
+<p class="mut">La ubicación solo se pide al pulsar el botón y no se envía a ningún servidor. Se guarda en este navegador y solo llega a PARKLY cuando pulsas «Enviar a PARKLY».</p>
+</div>
+<script>
+(function(){
+/* CONFIGURA: enlace de tu Artifact PARKLY */
+var ARTIFACT="https://claude.ai/artifact/4zBn7vt6TZsm3iKfY9hG3k";
+var KEY="parklygps:v1";
+function $(i){return document.getElementById(i)}
+var q=new URLSearchParams(location.search).get("v")||"";
+var VID=/^[A-Za-z0-9-]{3,24}$/.test(q)?q:"PARKLY-001";
+$("vid").textContent=VID;
+var cur=null,hist=[];
+try{hist=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(hist.slice(0,50)))}catch(e){$("msg").textContent="No se pudo guardar en este navegador."}}
+function status(t,c){var s=$("st");s.textContent=t;s.className="st "+(c||"")}
+function link(p){
+ var id="PK-"+(p.lat<0?"n":"p")+Math.round(Math.abs(p.lat)*1e6)+"-"+(p.lng<0?"n":"p")+Math.round(Math.abs(p.lng)*1e6)+"-"+Math.min(99999,Math.round(p.acc))+"-"+Math.floor(new Date(p.ts)/1000)+"-V-"+p.vid;
+ return ARTIFACT+"#"+id;
+}
+function fmt(i){return new Date(i).toLocaleString("es-ES")}
+function renderHist(){
+ var h=$("hist");h.innerHTML="";
+ if(!hist.length){h.innerHTML='<span class="mut">Sin aparcamientos guardados</span>';return}
+ hist.forEach(function(p,i){
+  var d=document.createElement("div");d.className="row";d.style.display="block";
+  var t=document.createElement("div");t.textContent=p.vid+" · "+fmt(p.ts);
+  var c=document.createElement("div");c.className="mut";c.textContent=p.lat.toFixed(6)+", "+p.lng.toFixed(6)+" (± "+Math.round(p.acc)+" m)";
+  var a=document.createElement("a");a.className="btn";a.href=link(p);a.target="_blank";a.rel="noopener";a.textContent="Enviar a PARKLY";
+  var x=document.createElement("button");x.className="dan";x.textContent="Eliminar";
+  x.onclick=function(){if(x.dataset.s!=="1"){x.dataset.s="1";x.textContent="¿Seguro? Pulsa otra vez";return}hist.splice(i,1);store();renderHist()};
+  d.appendChild(t);d.appendChild(c);d.appendChild(a);d.appendChild(x);h.appendChild(d);
+ });
+}
+$("get").onclick=function(){
+ $("send").hidden=true;$("save").hidden=true;cur=null;$("msg").textContent="";
+ if(!window.isSecureContext||!navigator.geolocation){status("SIN UBICACIÓN","bad");$("msg").textContent="Este navegador o esta página no admiten GPS (hace falta HTTPS).";return}
+ status("OBTENIENDO UBICACIÓN","warn");$("get").disabled=true;
+ navigator.geolocation.getCurrentPosition(function(g){
+  $("get").disabled=false;
+  cur={vid:VID,lat:g.coords.latitude,lng:g.coords.longitude,acc:g.coords.accuracy,ts:new Date(g.timestamp).toISOString()};
+  $("la").textContent=cur.lat.toFixed(6);$("lo").textContent=cur.lng.toFixed(6);$("ac").textContent="± "+Math.round(cur.acc)+" m";$("ts").textContent=fmt(cur.ts);
+  $("wn").textContent=cur.acc>50?"Precisión baja. Sal al aire libre y pulsa de nuevo antes de guardar.":"";
+  $("pos").hidden=false;$("save").hidden=false;status("GPS DISPONIBLE","ok");$("get").textContent="REPETIR UBICACIÓN";
+ },function(e){
+  $("get").disabled=false;
+  if(e.code===1){status("SIN PERMISO GPS","bad");$("msg").textContent="Permiso denegado. Actívalo en el candado de la barra de direcciones (Ubicación: Permitir) y recarga."}
+  else if(e.code===2){status("SIN UBICACIÓN","bad");$("msg").textContent="El móvil no pudo calcular la posición. Activa el GPS y prueba al aire libre."}
+  else{status("SIN UBICACIÓN","bad");$("msg").textContent="Tiempo agotado. Prueba de nuevo."}
+ },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+};
+$("save").onclick=function(){
+ if(!cur)return;
+ hist.unshift(cur);store();renderHist();
+ var a=$("send");a.href=link(cur);a.hidden=false;$("save").hidden=true;
+ status("UBICACIÓN GUARDADA","ok");$("msg").textContent="Guardado en este móvil. Pulsa «Enviar a PARKLY» para verlo en Claude.";
+};
+renderHist();
+})();
+</script>
+</body>
+</html>

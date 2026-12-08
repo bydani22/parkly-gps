@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PARKLY</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<script>
+/* El enlace antiguo de la etiqueta NFC (?v=ID) abre el guardado de GPS */
+(function(){var q=new URLSearchParams(location.search);if(q.has("v")&&!q.has("lat"))location.replace("guardar.html"+location.search)})();
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{--y:#ffd60a;--line:#2a2a30;--mut:#9a9aa4;--bad:#f87171}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#000;color:#f4f4f4;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#map{position:fixed;inset:0}
+.maplibregl-ctrl-attrib{background:#000a!important;color:#888!important}.maplibregl-ctrl-attrib a{color:#aaa!important}
+#top{position:fixed;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 16px 22px;background:linear-gradient(#000e,#0000);pointer-events:none;z-index:5}
+#top b{font-size:18px;letter-spacing:.35em;font-weight:800}#top b i{color:var(--y);font-style:normal}
+#top small{display:block;font-size:11px;letter-spacing:.2em;color:var(--y);margin-top:2px}
+#card{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:#0d0d10f2;border:1px solid var(--line);border-radius:20px;padding:14px;z-index:5;backdrop-filter:blur(10px);animation:up .5s both}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.t{font-size:11px;letter-spacing:.16em;color:var(--mut)}.t b{color:var(--y)}
+.m{display:flex;gap:18px;margin:6px 0}.m div{flex:1}.m span{display:block;font-size:11px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}.m strong{font-size:24px}
+#nx{min-height:20px;margin:2px 0 8px;font-weight:600}
+#msg{font-size:12px;color:var(--mut);margin-bottom:8px}#msg.e{color:var(--bad)}
+.r{display:flex;gap:8px}#cen{width:auto;padding:15px 16px;font-size:13px;letter-spacing:.05em}
+button{font:inherit;font-weight:800;border-radius:14px;border:1px solid var(--line);background:#16161a;color:#fff;padding:15px;cursor:pointer}
+#go{flex:1;background:var(--y);color:#000;border-color:var(--y);font-size:17px;letter-spacing:.06em;box-shadow:0 0 24px #ffd60a55}
+#load,#err{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));z-index:6;background:#0d0d10f2;border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-size:13px;max-width:92%;text-align:center}
+#err{border-color:var(--bad);color:#fff}#err button{margin-top:8px;padding:9px 14px;font-size:13px}
+#tools{position:fixed;right:10px;top:calc(138px + env(safe-area-inset-top));z-index:6;display:flex;flex-direction:column;gap:8px}
+#tools button{width:42px;height:42px;padding:0;font-size:15px;border-radius:12px;background:#0d0d10f2}
+.maplibregl-ctrl-top-right{top:calc(8px + env(safe-area-inset-top))}
+.maplibregl-ctrl-top-left{margin-top:58px}
+.maplibregl-ctrl-group{background:#0d0d10!important;border:1px solid var(--line)}.maplibregl-ctrl-group button{width:42px!important;height:42px!important;filter:invert(1)}
+@keyframes pl{to{box-shadow:0 0 0 26px #ffd60a00}}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:60vh;overflow-y:auto;background:#0d0d10;border-top:1px solid var(--line);border-radius:20px 20px 0 0;z-index:8;padding:12px 12px calc(14px + env(safe-area-inset-bottom));animation:up .35s both}
+.shh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;position:sticky;top:-12px;background:#0d0d10;padding:4px 0}
+.shh button{padding:8px 12px;font-size:12px}.shh button.on{border-color:var(--y);color:var(--y)}
+body.sh #card{display:none}
+.it{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;background:#121216}
+.it .tt{font-weight:700}.it .ad{font-size:13px;margin:2px 0}.it .co{font-size:11px;color:var(--mut)}
+.it img{width:100%;max-height:140px;object-fit:cover;border-radius:10px;margin-top:6px}
+.it .r{margin-top:8px}.it button{padding:10px;font-size:12px;flex:1}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #fff4;vertical-align:-2px;margin-right:6px}
+input.f{width:100%;font:inherit;color:#fff;background:#0a0a0c;border:1px solid var(--line);border-radius:10px;padding:10px;margin:4px 0}
+.pri2{background:var(--y)!important;color:#000!important;border-color:var(--y)!important}
+#shr{width:auto;padding:15px 16px;font-size:18px}
+#gpsl{font-size:12px;color:var(--mut);margin:0 0 6px;font-variant-numeric:tabular-nums}
+.mk-car{width:22px;height:22px;border-radius:50%;background:var(--y);border:3px solid #fff;box-shadow:0 0 22px 8px #ffd60aaa;animation:pl2 1.8s infinite}
+@keyframes pl2{50%{box-shadow:0 0 34px 14px #ffd60a66}}
+.mk-me{width:18px;height:18px;border-radius:50%;background:#3b82f6;border:3px solid #fff;box-shadow:0 0 0 0 #3b82f6aa;animation:pl3 2s infinite}
+@keyframes pl3{to{box-shadow:0 0 0 22px #3b82f600}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="top"><b>PARK<i>LY</i></b><small id="sub">MAPA</small></div>
+<div id="load">Cargando mapa…</div>
+<div id="err" hidden><div id="errt"></div><button id="retry">REINTENTAR</button></div>
+<div id="tools"><button id="t3d" title="Alternar vista 3D / 2D" aria-label="Alternar 3D">3D</button><button id="tme" title="Mi posición" aria-label="Mi posición">📍</button><button id="tcar" title="Ir al coche" aria-label="Ir al coche">🚗</button><button id="tlist" title="Historial y garaje" aria-label="Historial y garaje">📋</button></div>
+<div id="sheet" hidden><div class="shh"><b id="shT">PARKLY</b><div style="display:flex;gap:6px"><button id="tabH">Historial</button><button id="tabG">Garaje</button><button id="shX" aria-label="Cerrar">✕</button></div></div><div id="shB"></div></div>
+<div id="card">
+ <div class="t" id="dtl">SIN DESTINO</div>
+ <div class="m"><div><span>Distancia</span><strong id="dist">—</strong></div><div><span>Tiempo andando</span><strong id="eta">—</strong></div></div>
+ <div id="gpsl"></div><div id="nx"></div><div id="msg"></div>
+ <div class="r"><button id="go">CÓMO LLEGAR</button><button id="cen">CENTRAR MAPA</button><button id="shr" title="Compartir ubicación" aria-label="Compartir ubicación">📤</button></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script>
+(function(){
+/* ===== CONFIGURACIÓN =====
+   Sin clave: rutas a pie por OSRM/FOSSGIS (gratis, uso ligero, sin garantías).
+   Opcional: pega una clave gratuita de openrouteservice.org para usar su servicio a pie.
+   La clave de ORS va en el navegador: restríngela a tu dominio en su panel. */
+var ORS_KEY="";
+var STYLE_URL="https://tiles.openfreemap.org/styles/liberty";
+var WALK_MS=1.35;
+
+function $(i){return document.getElementById(i)}
+//T0
+function okLL(a,b){return isFinite(a)&&isFinite(b)&&Math.abs(a)<=90&&Math.abs(b)<=180&&!(a===0&&b===0)}
+function validTs(s){var t=s?Date.parse(s):NaN;return isNaN(t)?null:Math.min(t,Date.now())}
+function parseDest(search,hash){
+ var q=new URLSearchParams(search||""),a=q.get("lat"),b=q.get("lng")||q.get("lon"),re=/^-?\d{1,3}(\.\d{1,10})?$/;
+ if(a!==null&&b!==null&&re.test(a)&&re.test(b)&&okLL(+a,+b))return{lat:+a,lng:+b,ts:validTs(q.get("ts"))||Date.now(),src:"enlace"};
+ var h="";try{h=decodeURIComponent((hash||"").replace(/^#/,""))}catch(e){}
+ var m=/^PK-([pn])(\d{1,9})-([pn])(\d{1,9})-(\d{1,5})-(\d{9,11})-V-([A-Za-z0-9-]{3,24})$/.exec(h);
+ if(m){var la=(m[1]==="n"?-1:1)*m[2]/1e6,lo=(m[3]==="n"?-1:1)*m[4]/1e6,t=+m[6]*1000;if(okLL(la,lo)&&t<=Date.now()+3e5)return{lat:la,lng:lo,ts:Math.min(t,Date.now()),src:"enlace"}}
+ return null;
+}
+function fromStore(raw){try{var d=JSON.parse(raw);if(d&&typeof d.lat==="number"&&typeof d.lng==="number"&&okLL(d.lat,d.lng)){var t=typeof d.ts==="number"?d.ts:Date.parse(d.ts);return{lat:d.lat,lng:d.lng,ts:isNaN(t)?0:t,src:"guardada",parked:typeof d.parked==="number"?d.parked:null}}}catch(e){}return null}
+function rad(x){return x*Math.PI/180}
+function hav(a,b){var dl=rad(b.lat-a.lat),dn=rad(b.lng-a.lng),q=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dn/2)*Math.sin(dn/2);return 12742000*Math.asin(Math.sqrt(q))}
+function brg(a,b){var y=Math.sin(rad(b.lng-a.lng))*Math.cos(rad(b.lat)),x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lng-a.lng));return(Math.atan2(y,x)*180/Math.PI+360)%360}
+function fmD(m){return m<1000?Math.round(m)+" m":(m/1000).toFixed(2)+" km"}
+function fmT(s){var m=Math.max(1,Math.round(s/60));return m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min"}
+var MOD={"left":"a la izquierda","right":"a la derecha","slight left":"ligeramente a la izquierda","slight right":"ligeramente a la derecha","sharp left":"cerrado a la izquierda","sharp right":"cerrado a la derecha","straight":"recto"};
+function es(st,last){
+ var mv=st.maneuver||{},n=st.name?" por "+st.name:"",t=mv.type,mo=MOD[mv.modifier];
+ if(last||t==="arrive")return"Has llegado a tu coche";
+ if(t==="depart")return"Empieza a caminar"+(st.name?" por "+st.name:"");
+ if(t==="roundabout"||t==="rotary")return"En la rotonda, toma la salida "+(mv.exit||"")+n;
+ if(mv.modifier==="uturn")return"Da la vuelta"+n;
+ if(t==="turn"||t==="end of road"||t==="fork"||t==="off ramp"||t==="on ramp")return"Gira "+(mo||"")+n;
+ return"Continúa "+(mo||"recto")+n;
+}
+function normHist(raw){var out=[];try{var l=JSON.parse(raw||"[]");if(!Array.isArray(l))return out;l.forEach(function(x){if(!x||typeof x.lat!=="number"||typeof x.lng!=="number"||!okLL(x.lat,x.lng))return;var t=Date.parse(x.ts);if(isNaN(t))return;out.push({vid:/^[A-Za-z0-9-]{3,24}$/.test(x.vid)?x.vid:"PARKLY-001",lat:x.lat,lng:x.lng,acc:typeof x.acc==="number"?x.acc:null,ts:t,iso:x.ts,photo:(typeof x.photo==="string"&&x.photo.indexOf("data:image/jpeg;base64,")===0)?x.photo:null})})}catch(e){}out.sort(function(a,b){return b.ts-a.ts});return out.slice(0,20)}
+function addrText(j){if(!j)return"";var a=j.address;if(!a)return j.display_name?String(j.display_name).slice(0,90):"";var road=a.road||a.pedestrian||a.footway||a.path||"",num=a.house_number?" "+a.house_number:"",pl=a.suburb||a.neighbourhood||"",city=a.city||a.town||a.village||a.municipality||"";return[road?road+num:"",pl,city].filter(Boolean).join(", ")||(j.display_name?String(j.display_name).slice(0,90):"")}
+function decPoly6(str){var i=0,la=0,lo=0,out=[];while(i<str.length){var b,sh=0,res=0;do{b=str.charCodeAt(i++)-63;res|=(b&31)<<sh;sh+=5}while(b>=32);la+=(res&1)?~(res>>1):(res>>1);sh=0;res=0;do{b=str.charCodeAt(i++)-63;res|=(b&31)<<sh;sh+=5}while(b>=32);lo+=(res&1)?~(res>>1):(res>>1);out.push([lo/1e6,la/1e6])}return out}
+//T1
+var DEST=null,ME=null,ROUTE=null,gps="idle",gpsOn=false,follow=false,wid=null,lastR=0,lastFrom=null,map=null,mkCar,mkMe,ready=false,loaded=false,meFirst=false,tileErr=0,avatar3d=false,CARCOL="#ffffff",AV={init:false,lng:0,lat:0,h:0,amp:0},flowT=null;
+function msg(t,e){var m=$("msg");m.textContent=t||"";m.className=e?"e":""}
+function showErr(t){$("errt").textContent=t;$("err").hidden=false;$("load").hidden=true}
+function el(c){var d=document.createElement("div");d.className=c;return d}
+function setDest(d,save){
+ if(DEST&&DEST.lat===d.lat&&DEST.lng===d.lng)return;
+ DEST=d;ROUTE=null;lastFrom=null;
+ if(save){try{localStorage.setItem("parkly:dest",JSON.stringify(d))}catch(e){}}
+ if(ready){drawCar();clearRoute();
+  if(ME){reroute(true);fitBoth()}
+  else map.flyTo({center:[d.lng,d.lat],zoom:17.5,pitch:62,bearing:-20,duration:2000})}
+ ui();
+}
+function loadDest(){
+ var u=parseDest(location.search,location.hash);
+ if(u){setDest(u,true);try{history.replaceState(null,"",location.pathname)}catch(e){}return}
+ var a=null,b=null;try{a=fromStore(localStorage.getItem("parkly:dest"));b=(function(){var l=JSON.parse(localStorage.getItem("parklygps:v1")||"[]");return l[0]?fromStore(JSON.stringify(l[0])):null})()}catch(e){}
+ var best=a&&b?(b.ts>a.ts?b:a):(a||b);
+ if(best)setDest(best,best===b);
+}
+/* ===== mapa ===== */
+var BCOL=["interpolate",["linear"],["coalesce",["get","render_height"],10],0,"#1b1c24",40,"#292b38",120,"#3c3f53",250,"#585d75"];
+function darken(st){
+ var src=null,hasExt=false;
+ for(var k in st.sources)if(st.sources[k].type==="vector"&&!src)src=k;
+ st.layers.forEach(function(l){
+  l.paint=l.paint||{};var id=l.id||"";
+  if(l.type==="background")l.paint["background-color"]="#07080b";
+  else if(l.type==="fill"){delete l.paint["fill-pattern"];l.paint["fill-color"]=/water/.test(id)?"#02060c":/park|wood|forest|grass|green|landcover|natural|nature/.test(id)?"#0a0e0b":/building/.test(id)?"#14151b":"#0b0c10";l.paint["fill-opacity"]=1}
+  else if(l.type==="line"){l.paint["line-color"]=/casing/.test(id)?"#06070a":/water/.test(id)?"#050c16":/rail|aeroway/.test(id)?"#1a1b20":/boundary/.test(id)?"#1d1e25":/path|pedestrian|footway|track/.test(id)?"#3a3d49":"#4a4c59"}
+  else if(l.type==="fill-extrusion"){hasExt=true;l.paint["fill-extrusion-color"]=BCOL;l.paint["fill-extrusion-opacity"]=.95;l.minzoom=13;l.paint["fill-extrusion-height"]=["*",1.25,l.paint["fill-extrusion-height"]||["coalesce",["get","render_height"],10]]}
+  else if(l.type==="symbol"){if(l.layout&&l.layout["text-field"]){l.paint["text-color"]="#d4d4dc";l.paint["text-halo-color"]="#000";l.paint["text-halo-width"]=1.3}l.paint["icon-opacity"]=.55}
+ });
+ if(!hasExt&&src){var at=st.layers.findIndex(function(l){return l.type==="symbol"});
+  var ex={id:"parkly-3d",type:"fill-extrusion",source:src,"source-layer":"building",minzoom:13,paint:{"fill-extrusion-color":BCOL,"fill-extrusion-height":["*",1.25,["coalesce",["get","render_height"],10]],"fill-extrusion-base":["coalesce",["get","render_min_height"],0],"fill-extrusion-opacity":.93}};
+  st.layers.splice(at<0?st.layers.length:at,0,ex)}
+ return st;
+}
+function drawCar(){if(!ready||!DEST||avatar3d)return;mkCar.setLngLat([DEST.lng,DEST.lat]);if(!mkCar._map)mkCar.addTo(map)}
+function drawMe(){if(!ready||!ME||avatar3d)return;mkMe.setLngLat([ME.lng,ME.lat]);if(!mkMe._map)mkMe.addTo(map)}
+function clearRoute(){if(ready)map.getSource("route").setData({type:"FeatureCollection",features:[]})}
+function fitBoth(){
+ if(!ready)return;follow=false;
+ if(ME&&DEST)map.fitBounds([[Math.min(ME.lng,DEST.lng),Math.min(ME.lat,DEST.lat)],[Math.max(ME.lng,DEST.lng),Math.max(ME.lat,DEST.lat)]],{padding:{top:110,bottom:290,left:60,right:70},maxZoom:18,pitch:55,duration:1600});
+ else if(ME)map.flyTo({center:[ME.lng,ME.lat],zoom:17,pitch:60,duration:1400});
+ else if(DEST)map.flyTo({center:[DEST.lng,DEST.lat],zoom:17.5,pitch:62,duration:1400});
+}
+function firstFix(){
+ if(meFirst||!ready||!ME)return;meFirst=true;
+ if(DEST){reroute(true);fitBoth()}else{follow=false;map.flyTo({center:[ME.lng,ME.lat],zoom:17,pitch:60,duration:1600})}
+}
+function mat(c,o){return new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide,transparent:o!=null,opacity:o==null?1:o})}
+function bm(c,o){var m=new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide,transparent:o!=null,opacity:o==null?1:o});if(o!=null)m.depthWrite=false;return m}
+function cyl(r,h,m){return new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),m)}
+function mkAvatar(){
+ var g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(.62,.72,.34),mat(0x3b82f6));body.position.y=1.16;g.add(body);
+ var head=new THREE.Mesh(new THREE.SphereGeometry(.3,18,14),mat(0xffd7b5));head.position.y=1.82;g.add(head);
+ var cap=new THREE.Mesh(new THREE.SphereGeometry(.32,18,10,0,Math.PI*2,0,Math.PI/2),mat(0xffd60a));cap.position.y=1.86;g.add(cap);
+ function limb(x,y,r,h,c){var p=new THREE.Group();p.position.set(x,y,0);var m=cyl(r,h,mat(c));m.position.y=-h/2;p.add(m);g.add(p);return p}
+ var ll=limb(-.16,.8,.12,.8,0x1f2937),rl=limb(.16,.8,.12,.8,0x1f2937),la=limb(-.4,1.48,.09,.66,0x3b82f6),ra=limb(.4,1.48,.09,.66,0x3b82f6);
+ var disc=new THREE.Mesh(new THREE.CircleGeometry(1.2,32),bm(0x3b82f6,.4));disc.rotation.x=-Math.PI/2;disc.position.y=.03;g.add(disc);
+ return{g:g,ll:ll,rl:rl,la:la,ra:ra,body:body};
+}
+function mkCarModel(){
+ var g=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(1.8,.6,4),mat(0xffffff));b.position.y=.65;g.add(b);
+ var c=new THREE.Mesh(new THREE.BoxGeometry(1.5,.55,2.1),mat(0x15151a));c.position.set(0,1.2,-.1);g.add(c);
+ [[-.9,1.3],[.9,1.3],[-.9,-1.3],[.9,-1.3]].forEach(function(w){var t=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.3,14),mat(0x0a0a0a));t.rotation.z=Math.PI/2;t.position.set(w[0],.38,w[1]);g.add(t)});
+ var bc=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,14,16,1,true),bm(0xffd60a,.3));bc.position.y=7;g.add(bc);
+ var ring=new THREE.Mesh(new THREE.RingGeometry(2.4,2.9,40),bm(0xffd60a,.65));ring.rotation.x=-Math.PI/2;ring.position.y=.05;g.add(ring);
+ return{g:g,ring:ring,body:b};
+}
+function mpp(lat){return 78271.517*Math.cos(rad(lat))/Math.pow(2,map.getZoom())}
+function actorsLayer(){
+ return{id:"parkly-actors",type:"custom",renderingMode:"3d",
+  onAdd:function(m,gl){
+   this.cam=new THREE.Camera();this.sc=new THREE.Scene();
+   this.sc.add(new THREE.AmbientLight(0xffffff,.95));var dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(40,100,60);this.sc.add(dl);
+   this.av=mkAvatar();this.car=mkCarModel();
+   [this.av,this.car].forEach(function(o){o.g.visible=false;o.g.traverse(function(x){x.frustumCulled=false})});
+   this.sc.add(this.av.g);this.sc.add(this.car.g);
+   this.r=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});this.r.autoClear=false;
+  },
+  render:function(gl,matrix){
+   try{
+    var self=this,t=performance.now()/1000,m4=new THREE.Matrix4().fromArray(matrix);
+    function draw(o,lng,lat,unit){
+     var mc=maplibregl.MercatorCoordinate.fromLngLat([lng,lat],0),s=mc.meterInMercatorCoordinateUnits()*unit;
+     var L=new THREE.Matrix4().makeTranslation(mc.x,mc.y,mc.z).scale(new THREE.Vector3(s,-s,s)).multiply(new THREE.Matrix4().makeRotationX(Math.PI/2));
+     self.cam.projectionMatrix=m4.clone().multiply(L);
+     o.g.visible=true;self.r.resetState();self.r.render(self.sc,self.cam);o.g.visible=false;
+    }
+    if(ME){
+     if(!AV.init){AV.lng=ME.lng;AV.lat=ME.lat;AV.h=ME.hd||0;AV.init=true}
+     AV.lng+=(ME.lng-AV.lng)*.12;AV.lat+=(ME.lat-AV.lat)*.12;
+     var df=((ME.hd||0)-AV.h+540)%360-180;AV.h=(AV.h+df*.15+360)%360;
+     var moving=hav(AV,ME)>.4;AV.amp+=((moving?1:0)-AV.amp)*.1;
+     var sw=Math.sin(t*9)*.75*AV.amp,a=self.av;
+     a.ll.rotation.x=sw;a.rl.rotation.x=-sw;a.la.rotation.x=-sw*.8;a.ra.rotation.x=sw*.8;a.g.position.y=Math.abs(Math.sin(t*9))*.06*AV.amp;
+     a.g.rotation.y=Math.PI-rad(AV.h);
+     draw(a,AV.lng,AV.lat,Math.max(1,70*mpp(AV.lat)/2.1));
+    }
+    if(DEST){
+     var c=self.car,pu=(t%1.6)/1.6;if(self.cc!==CARCOL){c.body.material.color.set(CARCOL);self.cc=CARCOL}c.ring.scale.set(1+pu*1.6,1+pu*1.6,1);c.ring.material.opacity=.7*(1-pu);
+     draw(c,DEST.lng,DEST.lat,Math.max(1,80*mpp(DEST.lat)/4));
+    }
+    map.triggerRepaint();
+   }catch(e){
+    if(!this.failed){this.failed=true;var mm=map;setTimeout(function(){try{mm.removeLayer("parkly-actors")}catch(x){}avatar3d=false;msg("No se pudo dibujar el avatar 3D; se usan puntos.",1);drawMe();drawCar()},0)}
+   }
+  }};
+}
+function circlePoly(lng,lat,r){var p=[],k=r/111320;for(var i=0;i<=40;i++){var a=i/40*2*Math.PI;p.push([lng+Math.cos(a)*k/Math.cos(rad(lat)),lat+Math.sin(a)*k])}return{type:"Feature",geometry:{type:"Polygon",coordinates:[p]}}}
+function accDraw(){if(!ready||!ME)return;map.getSource("acc").setData(circlePoly(ME.lng,ME.lat,Math.min(ME.acc,200)))}
+async function boot(){
+ if(typeof maplibregl==="undefined"){showErr("No se pudo cargar MapLibre (cdn.jsdelivr.net). Revisa tu conexión.");return}
+ var st,ac=new AbortController(),to=setTimeout(function(){ac.abort()},15000);
+ try{var r=await fetch(STYLE_URL,{signal:ac.signal});if(!r.ok)throw new Error("HTTP "+r.status);st=await r.json();clearTimeout(to)}
+ catch(e){clearTimeout(to);showErr("No se pudo cargar el estilo del mapa de OpenFreeMap ("+(e&&e.message?e.message:"sin respuesta")+").");return}
+ try{st=darken(st)}catch(e){}
+ try{
+  map=new maplibregl.Map({container:"map",style:st,center:[2.17,41.38],zoom:2.5,pitch:55,maxPitch:80,attributionControl:false,
+   dragPan:true,dragRotate:true,scrollZoom:true,doubleClickZoom:true,touchZoomRotate:true,touchPitch:true,keyboard:true,boxZoom:true});
+ }catch(e){showErr("Tu navegador no pudo iniciar el mapa 3D (WebGL): "+(e&&e.message?e.message:""));return}
+ map.addControl(new maplibregl.NavigationControl({visualizePitch:true,showCompass:true,showZoom:true}),"top-right");
+ map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"Rutas © OSRM/FOSSGIS · ORS"}),"top-left");
+ mkCar=new maplibregl.Marker({element:el("mk-car")});mkMe=new maplibregl.Marker({element:el("mk-me")});
+ map.on("movestart",function(e){if(e&&e.originalEvent)follow=false});
+ map.on("error",function(e){tileErr++;if(!loaded&&tileErr>=3)showErr("El mapa no puede cargar teselas (OpenFreeMap). Comprueba tu conexión.")});
+ map.on("idle",function(){loaded=true;$("load").hidden=true;$("err").hidden=true});
+ setTimeout(function(){if(!loaded)showErr("El mapa tarda demasiado en cargar. Comprueba tu conexión o reintenta.")},20000);
+ map.on("load",function(){
+  map.addSource("acc",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+  map.addLayer({id:"acc-fill",type:"fill",source:"acc",paint:{"fill-color":"#3b82f6","fill-opacity":.14}});
+  map.addLayer({id:"acc-line",type:"line",source:"acc",paint:{"line-color":"#3b82f6","line-width":1.5,"line-opacity":.6}});
+  map.addSource("route",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+  map.addLayer({id:"route-glow",type:"line",source:"route",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#ffd60a","line-width":14,"line-blur":10,"line-opacity":.5}});
+  map.addLayer({id:"route-line",type:"line",source:"route",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#ffd60a","line-width":5}});
+  map.addLayer({id:"route-flow",type:"line",source:"route",layout:{"line-cap":"butt","line-join":"round"},paint:{"line-color":"#fff6c2","line-width":2.5,"line-dasharray":[0,4,3]}});
+  try{map.setLight({anchor:"map",color:"#ffe9a8",intensity:.4,position:[1.15,200,35]})}catch(e){}
+  if(typeof THREE!=="undefined"){try{map.addLayer(actorsLayer());avatar3d=true}catch(e){avatar3d=false}}
+  var DS=[[0,4,3],[.5,4,2.5],[1,4,2],[1.5,4,1.5],[2,4,1],[2.5,4,.5],[3,4,0],[0,.5,3,3.5],[0,1,3,3],[0,1.5,3,2.5],[0,2,3,2],[0,2.5,3,1.5],[0,3,3,1],[0,3.5,3,.5]],di=0;
+  flowT=setInterval(function(){if(ROUTE&&!document.hidden){di=(di+1)%DS.length;try{map.setPaintProperty("route-flow","line-dasharray",DS[di])}catch(e){}}},110);
+  ready=true;drawCar();drawMe();accDraw();
+  if(DEST&&!ME)map.jumpTo({center:[DEST.lng,DEST.lat],zoom:17,pitch:62,bearing:-20});
+  firstFix();ui();
+ });
+}
+/* ===== ruta a pie ===== */
+async function routeORS(a,b){
+ var r=await fetch("https://api.openrouteservice.org/v2/directions/foot-walking/geojson",{method:"POST",headers:{"Content-Type":"application/json",Authorization:ORS_KEY},body:JSON.stringify({coordinates:[[a.lng,a.lat],[b.lng,b.lat]],language:"es",instructions:true})});
+ if(!r.ok)throw new Error("ORS "+r.status);var j=await r.json(),f=j.features[0],co=f.geometry.coordinates;
+ return{coords:co,dist:f.properties.summary.distance,steps:f.properties.segments[0].steps.map(function(s,i,all){return{text:s.instruction,loc:co[s.way_points[0]],last:i===all.length-1}})};
+}
+async function routeOSRM(a,b){
+ var r=await fetch("https://routing.openstreetmap.de/routed-foot/route/v1/foot/"+a.lng+","+a.lat+";"+b.lng+","+b.lat+"?overview=full&geometries=geojson&steps=true");
+ if(!r.ok)throw new Error("OSRM "+r.status);var j=await r.json();
+ if(j.code!=="Ok"||!j.routes||!j.routes[0])throw new Error("OSRM "+(j.code||"sin ruta"));
+ var rt=j.routes[0],stp=rt.legs[0].steps;
+ return{coords:rt.geometry.coordinates,dist:rt.distance,steps:stp.map(function(s,i){return{text:es(s,i===stp.length-1),loc:s.maneuver.location,last:i===stp.length-1}})};
+}
+async function routeValhalla(a,b){
+ var q={locations:[{lat:a.lat,lon:a.lng},{lat:b.lat,lon:b.lng}],costing:"pedestrian",directions_options:{language:"es-ES",units:"kilometers"}};
+ var r=await fetch("https://valhalla1.openstreetmap.de/route?json="+encodeURIComponent(JSON.stringify(q)));
+ if(!r.ok)throw new Error("Valhalla "+r.status);var j=await r.json();
+ if(!j.trip||!j.trip.legs||!j.trip.legs[0])throw new Error("Valhalla sin ruta");
+ var lg=j.trip.legs[0],co=decPoly6(lg.shape),mv=lg.maneuvers;
+ return{coords:co,dist:j.trip.summary.length*1000,steps:mv.map(function(m,i){return{text:m.instruction||"Continúa",loc:co[Math.min(m.begin_shape_index,co.length-1)],last:i===mv.length-1}})};
+}
+async function getRoute(a,b){
+ if(ORS_KEY)return routeORS(a,b);
+ var errs=[];
+ try{return await routeOSRM(a,b)}catch(e){errs.push(e.message||"OSRM")}
+ try{return await routeValhalla(a,b)}catch(e){errs.push(e.message||"Valhalla")}
+ throw new Error(errs.join(" · "));
+}
+async function reroute(force){
+ if(!ME||!DEST||!ready)return;var now=Date.now();
+ if(!force&&lastFrom&&(hav(ME,lastFrom)<30||now-lastR<10000))return;
+ lastR=now;lastFrom={lat:ME.lat,lng:ME.lng};
+ try{ROUTE=await getRoute(ME,DEST);map.getSource("route").setData({type:"Feature",geometry:{type:"LineString",coordinates:ROUTE.coords}});msg("")}
+ catch(e){ROUTE=null;clearRoute();msg("No se pudo calcular la ruta a pie ("+(e&&e.message?e.message:"error")+"). Se muestra la distancia en línea recta (*).",1)}
+ ui();
+}
+function ui(){
+ var nav=gpsOn&&!!DEST;
+ $("sub").textContent=nav?"NAVEGACIÓN ACTIVA":gpsOn?"GPS ACTIVO · SIN DESTINO":DEST?"DESTINO LISTO":"SIN DESTINO";
+ var dt=$("dtl"),vh=actVeh();dt.textContent="";
+ if(DEST){dt.appendChild(document.createTextNode("DESTINO: "));var bb=document.createElement("b");bb.textContent=vh?(vh.name+(vh.plate?" · "+vh.plate:"")):"MI COCHE";dt.appendChild(bb)}else dt.textContent="SIN DESTINO";
+ var d=(ME&&DEST)?(ROUTE?ROUTE.dist:hav(ME,DEST)):null;
+ $("dist").textContent=d==null?"—":fmD(d)+(ROUTE?"":" *");
+ $("eta").textContent=d==null?"—":fmT(d/WALK_MS);
+ var g={idle:"GPS apagado · pulsa CÓMO LLEGAR",busy:"GPS: buscando señal…",ok:ME?"GPS "+ME.lat.toFixed(6)+", "+ME.lng.toFixed(6)+" · ± "+Math.round(ME.acc)+" m":"GPS activo",denied:"GPS: permiso denegado",nogps:"GPS: sin señal"}[gps];
+ $("gpsl").textContent=g+" · "+(navigator.onLine?"En línea":"SIN CONEXIÓN");
+ var nx="";
+ if(!DEST)nx="Falta el destino: esperando ubicación desde Claude.";
+ else if(ME&&ROUTE){
+  var cand=ROUTE.steps.slice(1).filter(function(x){return x.last||hav(ME,{lat:x.loc[1],lng:x.loc[0]})>12})[0]||ROUTE.steps[ROUTE.steps.length-1];
+  nx=cand.text+(cand.last?"":" · en "+fmD(hav(ME,{lat:cand.loc[1],lng:cand.loc[0]})));
+ }else if(ME&&d!=null&&d<15)nx="Has llegado a tu coche";
+ else if(!ME)nx="Pulsa CÓMO LLEGAR para activar tu GPS.";
+ $("nx").textContent=nx;
+}
+/* ===== GPS del móvil (no depende del destino) ===== */
+function onPos(p){
+ var c=p.coords,prev=ME,hd=(c.heading!=null&&isFinite(c.heading)&&c.speed>0.5)?c.heading:null,nm={lat:c.latitude,lng:c.longitude,acc:c.accuracy};
+ if(hd===null&&prev&&hav(prev,nm)>3)hd=brg(prev,nm);
+ nm.hd=hd!==null?hd:(prev&&prev.hd!=null?prev.hd:(DEST?brg(nm,DEST):0));
+ ME=nm;gps="ok";accDraw();
+ if(ready){
+  drawMe();
+  if(!meFirst)firstFix();
+  else{if(DEST)reroute(false);
+   if(follow){var hd=(c.heading!=null&&isFinite(c.heading)&&c.speed>0.5)?c.heading:(ROUTE&&ROUTE.steps[1]?brg(ME,{lat:ROUTE.steps[1].loc[1],lng:ROUTE.steps[1].loc[0]}):(DEST?brg(ME,DEST):map.getBearing()));
+    map.easeTo({center:[ME.lng,ME.lat],zoom:Math.max(map.getZoom(),17),pitch:65,bearing:hd,duration:900})}}
+ }
+ if(c.accuracy>60)msg("Precisión baja (± "+Math.round(c.accuracy)+" m). Sal al aire libre.");else msg("");
+ ui();
+}
+function onErr(e){
+ if(e.code===1){gps="denied";gpsOn=false;if(wid!==null){navigator.geolocation.clearWatch(wid);wid=null}msg("Permiso de ubicación denegado. En Chrome Android: toca el candado junto a la dirección → Permisos → Ubicación → Permitir, y recarga la página.",1)}
+ else if(e.code===2){gps="nogps";msg("El móvil no puede calcular tu posición. Activa el GPS (Ubicación) y sal al aire libre.",1)}
+ else{if(!ME)gps="busy";msg("Tiempo agotado esperando el GPS. Sigo intentándolo…",1)}
+ ui();
+}
+function startGps(){
+ if(!window.isSecureContext||!navigator.geolocation){gps="nogps";msg("Este navegador no admite GPS en esta página (hace falta HTTPS).",1);ui();return false}
+ if(wid===null){gps="busy";gpsOn=true;msg("");wid=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:2000,timeout:25000})}
+ ui();return true;
+}
+function go(){
+ if(!startGps())return;
+ follow=true;
+ try{if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){})}catch(e){}
+ if(ready&&ME)map.easeTo({center:[ME.lng,ME.lat],zoom:Math.max(map.getZoom(),17),pitch:65,duration:900});
+ if(!DEST)msg("GPS activado. Falta el destino: todavía no hay ubicación del coche.");
+}
+$("go").onclick=go;
+$("cen").onclick=function(){fitBoth()};
+$("tme").onclick=function(){if(!startGps())return;if(ready&&ME){follow=true;map.flyTo({center:[ME.lng,ME.lat],zoom:Math.max(map.getZoom(),17),duration:1000})}};
+$("tcar").onclick=function(){if(!DEST){msg("Aún no hay ubicación del coche.",1);return}if(ready){follow=false;map.flyTo({center:[DEST.lng,DEST.lat],zoom:18,pitch:62,duration:1200})}};
+$("t3d").onclick=function(){if(ready)map.easeTo({pitch:map.getPitch()>20?0:62,duration:800})};
+$("retry").onclick=function(){location.reload()};
+window.addEventListener("hashchange",loadDest);window.addEventListener("storage",function(){loadDest();syncGar();rSheet()});
+window.addEventListener("online",ui);window.addEventListener("offline",ui);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)loadDest()});
+/* si el permiso ya estaba concedido, arranca el GPS sin pulsar nada */
+try{if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:"geolocation"}).then(function(p){if(p.state==="granted")startGps()}).catch(function(){})}catch(e){}
+/* ===== Fase 1: historial, garaje, compartir ===== */
+var HK="parklygps:v1",GK="parkly:garage",AK="parkly:addr",GAR={v:[],a:null},tab="h",editId=null,confirmId=null,aq=[],aBusy=false,AD={},AF={};
+function sj(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function sset(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){msg("No se pudo guardar en este navegador (almacenamiento lleno o bloqueado).",1);return false}}
+GAR=sj(GK,{v:[],a:null});if(!GAR||!Array.isArray(GAR.v))GAR={v:[],a:null};AD=sj(AK,{});
+function actVeh(){return GAR.v.filter(function(x){return x.id===GAR.a})[0]||null}
+function syncGar(){
+ var b4=JSON.stringify(GAR);
+ normHist(localStorage.getItem(HK)).forEach(function(r){if(!GAR.v.some(function(x){return x.id===r.vid}))GAR.v.push({id:r.vid,name:r.vid==="PARKLY-001"?"Mi coche":r.vid,plate:"",model:"",color:"#ffffff"})});
+ if(!GAR.v.some(function(x){return x.id===GAR.a}))GAR.a=GAR.v[0]?GAR.v[0].id:null;
+ var v=actVeh();CARCOL=v&&/^#[0-9a-f]{6}$/i.test(v.color)?v.color:"#ffffff";
+ if(JSON.stringify(GAR)!==b4)sset(GK,GAR);
+}
+function E(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function btn(t,f,c){var b=E("button",c||"",t);b.onclick=f;return b}
+function openSheet(t){tab=t||tab;syncGar();$("sheet").hidden=false;document.body.classList.add("sh");rSheet()}
+function closeSheet(){$("sheet").hidden=true;document.body.classList.remove("sh");confirmId=null;editId=null}
+function rSheet(){if($("sheet").hidden)return;$("tabH").className=tab==="h"?"on":"";$("tabG").className=tab==="g"?"on":"";var b=$("shB");b.textContent="";if(tab==="h")rHist(b);else rGar(b)}
+function akey(r){return r.lat.toFixed(5)+","+r.lng.toFixed(5)}
+function qAddr(r){var k=akey(r);if(AD[k]||AF[k]||aq.some(function(x){return x.k===k}))return;aq.push({k:k,lat:r.lat,lng:r.lng});pump()}
+async function pump(){
+ if(aBusy)return;aBusy=true;
+ while(aq.length){var q=aq.shift();
+  try{var r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=es&lat="+q.lat+"&lon="+q.lng);if(!r.ok)throw 0;var t=addrText(await r.json());if(!t)throw 0;AD[q.k]=t;var ks=Object.keys(AD);if(ks.length>60)delete AD[ks[0]];sset(AK,AD)}
+  catch(e){AF[q.k]=true}
+  rSheet();await new Promise(function(ok){setTimeout(ok,1100)});
+ }
+ aBusy=false;
+}
+function recover(r){
+ GAR.a=r.vid;syncGar();
+ setDest({lat:r.lat,lng:r.lng,ts:Date.now(),parked:r.ts,src:"historial"},true);
+ closeSheet();ui();
+}
+function delRec(r){
+ var l=sj(HK,[]);if(!Array.isArray(l))l=[];
+ l=l.filter(function(x){return!(x&&x.ts===r.iso&&x.lat===r.lat&&x.lng===r.lng)});
+ if(!sset(HK,l))return;
+ if(DEST&&DEST.lat===r.lat&&DEST.lng===r.lng){DEST=null;ROUTE=null;lastFrom=null;clearRoute();if(mkCar&&mkCar._map)mkCar.remove();try{localStorage.removeItem("parkly:dest")}catch(e){}loadDest()}
+ ui();
+}
+function rHist(b){
+ var v=actVeh(),l=normHist(localStorage.getItem(HK)).filter(function(r){return!v||r.vid===v.id});
+ b.appendChild(E("p","mut","Últimos 20 aparcamientos"+(v?" de "+v.name:"")+"."));
+ if(!l.length){b.appendChild(E("p","mut","Sin aparcamientos guardados. Se guardan al acercar el móvil a la etiqueta NFC."));return}
+ l.forEach(function(r){
+  var k=akey(r),c=E("div","it");
+  c.appendChild(E("div","tt",new Date(r.ts).toLocaleString("es-ES")));
+  c.appendChild(E("div","ad",AD[k]||(AF[k]?"Dirección no disponible (sin conexión o servicio ocupado)":"Buscando dirección…")));
+  c.appendChild(E("div","co",r.lat.toFixed(6)+", "+r.lng.toFixed(6)+(r.acc!=null?" · ± "+Math.round(r.acc)+" m":"")));
+  if(r.photo){var im=E("img");im.src=r.photo;im.alt="Foto del aparcamiento";c.appendChild(im)}
+  var row=E("div","r");row.appendChild(btn("IR AL COCHE",function(){recover(r)},"pri2"));
+  var id=r.iso+r.lat+r.lng;row.appendChild(btn(confirmId===id?"¿SEGURO? PULSA OTRA VEZ":"ELIMINAR",function(){if(confirmId!==id){confirmId=id;rSheet();return}confirmId=null;delRec(r);rSheet()},"dan"));
+  c.appendChild(row);b.appendChild(c);qAddr(r);
+ });
+}
+function rGar(b){
+ b.appendChild(E("p","mut","Elige tu vehículo activo. El coche 3D toma su color."));
+ GAR.v.forEach(function(x){
+  var c=E("div","it"),t=E("div","tt");var sw=E("span","sw");sw.style.background=x.color;t.appendChild(sw);t.appendChild(document.createTextNode(x.name+(x.plate?" · "+x.plate:"")+(x.id===GAR.a?"  ✓ ACTIVO":"")));c.appendChild(t);
+  c.appendChild(E("div","co",(x.model||"Sin modelo")+" · ID NFC: "+x.id));
+  var row=E("div","r");
+  if(x.id!==GAR.a)row.appendChild(btn("ACTIVAR",function(){GAR.a=x.id;syncGar();ui();rSheet()}));
+  row.appendChild(btn("EDITAR",function(){editId=x.id;rSheet()}));
+  row.appendChild(btn(confirmId===x.id?"¿SEGURO?":"ELIMINAR",function(){if(confirmId!==x.id){confirmId=x.id;rSheet();return}confirmId=null;GAR.v=GAR.v.filter(function(y){return y.id!==x.id});syncGar();ui();rSheet()},"dan"));
+  c.appendChild(row);b.appendChild(c);
+ });
+ if(editId===null){b.appendChild(btn("+ AÑADIR VEHÍCULO",function(){editId="new";rSheet()},"pri2"));return}
+ var cur=editId==="new"?{name:"",plate:"",model:"",color:"#ffffff"}:GAR.v.filter(function(y){return y.id===editId})[0]||{name:"",plate:"",model:"",color:"#ffffff"};
+ var f=E("div","it");
+ function inp(ph,val,max){var i=E("input","f");i.placeholder=ph;i.value=val||"";i.maxLength=max;return i}
+ var n=inp("Nombre",cur.name,30),p=inp("Matrícula",cur.plate,12),m=inp("Modelo",cur.model,30),col=E("input","f");col.type="color";col.value=/^#[0-9a-f]{6}$/i.test(cur.color)?cur.color:"#ffffff";
+ [n,p,m,col].forEach(function(e){f.appendChild(e)});
+ var row=E("div","r");
+ row.appendChild(btn("GUARDAR",function(){
+  var nm=n.value.trim();if(!nm){msg("Pon un nombre al vehículo.",1);return}
+  if(editId==="new"){var k=1,id;do{id="PARKLY-"+String(k++).padStart(3,"0")}while(GAR.v.some(function(y){return y.id===id}));GAR.v.push({id:id,name:nm,plate:p.value.trim().toUpperCase(),model:m.value.trim(),color:col.value});GAR.a=id}
+  else{var t=GAR.v.filter(function(y){return y.id===editId})[0];if(t){t.name=nm;t.plate=p.value.trim().toUpperCase();t.model=m.value.trim();t.color=col.value}}
+  editId=null;syncGar();ui();rSheet()
+ },"pri2"));
+ row.appendChild(btn("CANCELAR",function(){editId=null;rSheet()}));
+ f.appendChild(row);b.appendChild(f);
+}
+function shareLink(){
+ if(!DEST){msg("Aún no hay ubicación del coche que compartir.",1);return}
+ var u=location.origin+location.pathname+"?lat="+DEST.lat.toFixed(6)+"&lng="+DEST.lng.toFixed(6)+"&ts="+encodeURIComponent(new Date(DEST.parked||DEST.ts).toISOString());
+ if(navigator.share){navigator.share({title:"Mi coche en PARKLY",text:"Mi coche está aquí:",url:u}).catch(function(){})}
+ else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(function(){msg("Enlace copiado. Quien lo abra verá el coche y su ruta a pie.")},function(){msg("Copia este enlace: "+u)})}
+ else msg("Copia este enlace: "+u);
+}
+$("tlist").onclick=function(){openSheet("h")};$("shX").onclick=closeSheet;
+$("tabH").onclick=function(){tab="h";editId=null;confirmId=null;rSheet()};$("tabG").onclick=function(){tab="g";editId=null;confirmId=null;rSheet()};
+$("shr").onclick=shareLink;
+syncGar();
+loadDest();ui();boot();
+})();
+</script>
+</body>
+</html>

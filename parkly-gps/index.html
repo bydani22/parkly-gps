@@ -26,15 +26,23 @@ a{color:var(--y)}
 <div id="st" class="mut">Toca para guardar dónde has aparcado.</div>
 <script>
 (function(){
+"use strict";
 var HK="parklygps:v1",MAX=20;
 function $(i){return document.getElementById(i)}
 var q=new URLSearchParams(location.search).get("v")||"";
 var VID=/^[A-Za-z0-9-]{3,24}$/.test(q)?q:"PARKLY-001";
 $("v").textContent=VID;
 function st(t,c){var e=$("st");e.className=c||"mut";e.textContent=t}
-function nav(p){return "./?lat="+p.lat.toFixed(6)+"&lng="+p.lng.toFixed(6)+"&ts="+encodeURIComponent(p.ts)}
+function mapUrl(p){
+ var u=new URL("index.html",location.href);
+ u.searchParams.set("lat",p.lat.toFixed(6));
+ u.searchParams.set("lng",p.lng.toFixed(6));
+ u.searchParams.set("ts",p.ts);
+ return u.href;
+}
 function save(p){
- var l=[];try{l=JSON.parse(localStorage.getItem(HK)||"[]");if(!Array.isArray(l))l=[]}catch(e){l=[]}
+ var l=[];
+ try{l=JSON.parse(localStorage.getItem(HK)||"[]");if(!Array.isArray(l))l=[]}catch(e){l=[]}
  l.unshift(p);l=l.slice(0,MAX);
  try{localStorage.setItem(HK,JSON.stringify(l));return true}catch(e){return false}
 }
@@ -45,8 +53,8 @@ $("go").onclick=function(){
  navigator.geolocation.getCurrentPosition(function(g){
   var p={vid:VID,lat:g.coords.latitude,lng:g.coords.longitude,acc:g.coords.accuracy,ts:new Date(g.timestamp).toISOString()};
   var ok=save(p);
-  st((ok?"Ubicación guardada ✓":"Guardada solo en el enlace (el navegador no permite almacenar)")+" · ± "+Math.round(p.acc)+" m"+(p.acc>50?"\nPrecisión baja.":"")+"\nAbriendo el mapa…",ok?"ok":"bad");
-  setTimeout(function(){location.href=nav(p)},1300);
+  st((ok?"Ubicación guardada ✓":"No se pudo guardar en el historial; abriendo el mapa con la ubicación")+" · ± "+Math.round(p.acc)+" m"+(p.acc>50?"\nPrecisión baja.":"")+"\nAbriendo el mapa…",ok?"ok":"bad");
+  setTimeout(function(){location.href=mapUrl(p)},900);
  },function(e){
   b.disabled=false;
   if(e.code===1)st("Permiso de ubicación denegado. En Chrome: toca el candado junto a la dirección → Permisos → Ubicación → Permitir, y recarga.","bad");

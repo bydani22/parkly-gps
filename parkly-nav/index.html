@@ -241,7 +241,7 @@ async function boot(){
  map.on("movestart",function(e){if(e&&e.originalEvent)follow=false});
  map.on("error",function(e){tileErr++;if(!loaded&&tileErr>=3)showErr("El mapa no puede cargar teselas (OpenFreeMap). Comprueba tu conexión.")});
  map.on("idle",function(){loaded=true;$("load").hidden=true;$("err").hidden=true});
- // setTimeout(function(){if(!loaded)showErr("El mapa tarda demasiado en cargar. Comprueba tu conexión o reintenta.")},20000);
+ setTimeout(function(){if(!loaded)showErr("El mapa tarda demasiado en cargar. Comprueba tu conexión o reintenta.")},1200000);
  map.on("load",function(){
   map.addSource("acc",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
   map.addLayer({id:"acc-fill",type:"fill",source:"acc",paint:{"fill-color":"#3b82f6","fill-opacity":.14}});

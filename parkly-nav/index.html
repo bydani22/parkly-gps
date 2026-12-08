@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#000000">
 <script>
 /* El enlace antiguo de la etiqueta NFC (?v=ID) abre el guardado de GPS */
-(function(){var q=new URLSearchParams(location.search);if(q.has("v")&&!q.has("lat"))location.replace("guardar.html"+location.search)})();
+(function(){var q=new URLSearchParams(location.search);if(q.has("v")&&!q.has("lat"))location.replace(new URL("guardar.html"+location.search,location.href).href)})();
 </script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
@@ -28,7 +28,7 @@ html,body{margin:0;height:100%;background:#000;color:#f4f4f4;font:15px/1.4 syste
 .r{display:flex;gap:8px}#cen{width:auto;padding:15px 16px;font-size:13px;letter-spacing:.05em}
 button{font:inherit;font-weight:800;border-radius:14px;border:1px solid var(--line);background:#16161a;color:#fff;padding:15px;cursor:pointer}
 #go{flex:1;background:var(--y);color:#000;border-color:var(--y);font-size:17px;letter-spacing:.06em;box-shadow:0 0 24px #ffd60a55}
-#load,#err{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));z-index:6;background:#0d0d10f2;border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-size:13px;max-width:92%;text-align:center}
+#err{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));z-index:6;background:#0d0d10f2;border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-size:13px;max-width:92%;text-align:center}
 #err{border-color:var(--bad);color:#fff}#err button{margin-top:8px;padding:9px 14px;font-size:13px}
 #tools{position:fixed;right:10px;top:calc(138px + env(safe-area-inset-top));z-index:6;display:flex;flex-direction:column;gap:8px}
 #tools button{width:42px;height:42px;padding:0;font-size:15px;border-radius:12px;background:#0d0d10f2}
@@ -58,7 +58,6 @@ input.f{width:100%;font:inherit;color:#fff;background:#0a0a0c;border:1px solid v
 <body>
 <div id="map"></div>
 <div id="top"><b>PARK<i>LY</i></b><small id="sub">MAPA</small></div>
-<div id="load">Cargando mapa…</div>
 <div id="err" hidden><div id="errt"></div><button id="retry">REINTENTAR</button></div>
 <div id="tools"><button id="t3d" title="Alternar vista 3D / 2D" aria-label="Alternar 3D">3D</button><button id="tme" title="Mi posición" aria-label="Mi posición">📍</button><button id="tcar" title="Ir al coche" aria-label="Ir al coche">🚗</button><button id="tlist" title="Historial y garaje" aria-label="Historial y garaje">📋</button></div>
 <div id="sheet" hidden><div class="shh"><b id="shT">PARKLY</b><div style="display:flex;gap:6px"><button id="tabH">Historial</button><button id="tabG">Garaje</button><button id="shX" aria-label="Cerrar">✕</button></div></div><div id="shB"></div></div>
@@ -240,8 +239,7 @@ async function boot(){
  mkCar=new maplibregl.Marker({element:el("mk-car")});mkMe=new maplibregl.Marker({element:el("mk-me")});
  map.on("movestart",function(e){if(e&&e.originalEvent)follow=false});
  map.on("error",function(e){tileErr++;if(!loaded&&tileErr>=3)showErr("El mapa no puede cargar teselas (OpenFreeMap). Comprueba tu conexión.")});
- map.on("idle",function(){loaded=true;$("load").hidden=true;$("err").hidden=true});
- setTimeout(function(){if(!loaded)showErr("El mapa tarda demasiado en cargar. Comprueba tu conexión o reintenta.")},20000);
+ map.on("idle",function(){loaded=true;$("err").hidden=true});
  map.on("load",function(){
   map.addSource("acc",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
   map.addLayer({id:"acc-fill",type:"fill",source:"acc",paint:{"fill-color":"#3b82f6","fill-opacity":.14}});

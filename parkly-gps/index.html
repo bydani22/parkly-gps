@@ -2,117 +2,60 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<title>PARKLY · Guardar</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#090a0d">
-<title>PARKLY · Guardar aparcamiento</title>
+<meta name="theme-color" content="#000000">
 <style>
-:root{color-scheme:dark;--bg:#090a0d;--panel:#14161b;--line:#282c34;--muted:#9ba3b2;--yellow:#ffd43b;--green:#48d597;--red:#ff7777}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f6f7f9;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-main{max-width:560px;margin:auto;padding:22px 17px 30px}.brand{font-size:20px;font-weight:900;letter-spacing:.25em}.brand span{color:var(--yellow)}.sub{color:var(--muted);font-size:13px;margin:3px 0 22px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:19px;padding:17px;margin:13px 0}.eyebrow{font-size:11px;letter-spacing:.15em;color:var(--muted);font-weight:800;margin-bottom:9px}
-.status{display:flex;align-items:center;gap:9px;font-weight:750}.dot{width:9px;height:9px;border-radius:50%;background:#747b88}.dot.good{background:var(--green);box-shadow:0 0 12px #48d59777}.dot.wait{background:var(--yellow)}
-button,.button,select,input{font:inherit}button,.button{border:1px solid var(--line);border-radius:14px;padding:15px 16px;background:#20232a;color:#fff;font-weight:800;text-align:center;text-decoration:none;cursor:pointer;width:100%;display:block}
-button.primary{background:var(--yellow);color:#151515;border-color:var(--yellow)}button:disabled{opacity:.5;cursor:wait}
-.field{margin:12px 0}.field label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin-bottom:6px}
-select,input[type=text],input[type=number]{width:100%;background:#0d0f13;border:1px solid var(--line);border-radius:11px;color:#fff;padding:12px}
-input[type=file]{width:100%;color:var(--muted)}.coords{display:grid;grid-template-columns:1fr 1fr;gap:9px}.metric{background:#0d0f13;border-radius:12px;padding:10px}.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{font-size:14px;font-variant-numeric:tabular-nums}
-.preview{width:100%;max-height:230px;object-fit:cover;border-radius:13px;margin-top:10px}.hint{font-size:12px;color:var(--muted)}.message{min-height:22px;font-size:13px;color:var(--muted);margin:10px 2px}.message.good{color:var(--green)}.message.error{color:var(--red)}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.history-item{padding:12px 0;border-top:1px solid var(--line)}.history-item:first-child{border-top:0}.history-item strong{display:block}.history-item small{color:var(--muted)}.history-item button{margin-top:8px;padding:10px;font-size:12px}
-a{color:var(--yellow)}.footer{font-size:11px;color:#747d8c;text-align:center;margin:20px 4px}
+:root{--y:#ffd60a;--mut:#9a9aa4;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#f4f4f4;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));text-align:center}
+h1{font-size:26px;letter-spacing:.4em;margin:0 0 6px;font-weight:800}h1 i{color:var(--y);font-style:normal}
+.v{color:var(--mut);font-size:12px;letter-spacing:.14em;margin-bottom:34px}
+#go{width:min(320px,100%);aspect-ratio:1;border-radius:50%;border:2px solid var(--y);background:radial-gradient(circle,#1b1706,#050505);color:var(--y);font:inherit;font-size:20px;font-weight:800;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 40px #ffd60a44,inset 0 0 30px #ffd60a22;transition:transform .15s}
+#go:active{transform:scale(.96)}#go:disabled{opacity:.6;animation:pu 1.2s infinite}
+@keyframes pu{50%{box-shadow:0 0 70px #ffd60a99,inset 0 0 30px #ffd60a33}}
+#st{margin-top:28px;min-height:48px;font-size:15px}.ok{color:var(--ok)}.bad{color:var(--bad)}.mut{color:var(--mut)}
+a{color:var(--y)}
 </style>
 </head>
-<body><main>
-<div class="brand">PARK<span>LY</span></div><div class="sub">Guarda dónde has aparcado. Sin cuentas y sin servidores.</div>
-<section class="card">
- <div class="eyebrow">ESTADO DEL GPS</div>
- <div class="status"><span class="dot" id="dot"></span><span id="status">Ubicación todavía no obtenida</span></div>
- <p class="hint" id="gpsHint">Pulsa el botón para obtener una posición precisa. Necesitas permitir el acceso a la ubicación.</p>
- <button class="primary" id="locate">Obtener mi ubicación</button>
- <div class="coords" id="coords" hidden style="margin-top:12px">
-  <div class="metric"><small>LATITUD</small><strong id="lat">—</strong></div>
-  <div class="metric"><small>LONGITUD</small><strong id="lng">—</strong></div>
-  <div class="metric"><small>PRECISIÓN</small><strong id="accuracy">—</strong></div>
-  <div class="metric"><small>HORA</small><strong id="time">—</strong></div>
- </div>
-</section>
-<section class="card">
- <div class="eyebrow">DETALLES DEL APARCAMIENTO</div>
- <div class="field"><label for="vehicle">Vehículo</label><select id="vehicle"></select></div>
- <div class="field"><label for="limit">Avisarme cuando lleve aparcado (minutos)</label><input id="limit" type="number" min="0" max="1440" step="5" value="0"><div class="hint">Opcional. El aviso se comprueba mientras PARKLY está abierto.</div></div>
- <div class="field"><label for="photo">Fotografía del lugar (opcional)</label><input id="photo" type="file" accept="image/*" capture="environment"><img id="preview" class="preview" hidden alt="Vista previa de la fotografía"></div>
- <button class="primary" id="save" disabled>Guardar aparcamiento</button>
- <div class="message" id="message" role="status"></div>
- <div class="actions"><a class="button" href="../parkly-nav/index.html">Abrir el mapa</a><button id="refresh">Actualizar vehículos</button></div>
-</section>
-<section class="card">
- <div class="eyebrow">ÚLTIMOS APARCAMIENTOS</div><div id="history" class="hint">Todavía no hay aparcamientos guardados.</div>
-</section>
-<div class="footer">Tus datos se guardan en este navegador. No se envían a PARKLY ni a terceros.</div>
-</main>
+<body>
+<h1>PARK<i>LY</i></h1>
+<div class="v" id="v"></div>
+<button id="go">GUARDAR<br>UBICACIÓN</button>
+<div id="st" class="mut">Toca para guardar dónde has aparcado.</div>
 <script>
-(()=> {
-"use strict";
-const KEY="parklygps:v1", GARAGE="parkly:garage", DEST="parkly:dest";
-const $=id=>document.getElementById(id);
-let position=null, photoData=null;
-const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
-const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-function vehicles(){
- let g=read(GARAGE,{v:[],a:null}); if(!g||!Array.isArray(g.v))g={v:[],a:null};
- if(!g.v.length)g.v=[{id:"PARKLY-001",name:"Mi coche",plate:"",model:"",color:"#ffffff"}];
- if(!g.a)g.a=g.v[0].id; write(GARAGE,g);
- $("vehicle").innerHTML="";
- g.v.forEach(v=>{let o=document.createElement("option");o.value=v.id;o.textContent=v.name+(v.plate?" · "+v.plate:"");$("vehicle").append(o)});
- $("vehicle").value=g.a; return g;
+(function(){
+var HK="parklygps:v1",MAX=20;
+function $(i){return document.getElementById(i)}
+var q=new URLSearchParams(location.search).get("v")||"";
+var VID=/^[A-Za-z0-9-]{3,24}$/.test(q)?q:"PARKLY-001";
+$("v").textContent=VID;
+function st(t,c){var e=$("st");e.className=c||"mut";e.textContent=t}
+function nav(p){return "./?lat="+p.lat.toFixed(6)+"&lng="+p.lng.toFixed(6)+"&ts="+encodeURIComponent(p.ts)}
+function save(p){
+ var l=[];try{l=JSON.parse(localStorage.getItem(HK)||"[]");if(!Array.isArray(l))l=[]}catch(e){l=[]}
+ l.unshift(p);l=l.slice(0,MAX);
+ try{localStorage.setItem(HK,JSON.stringify(l));return true}catch(e){return false}
 }
-function renderHistory(){
- const list=read(KEY,[]);$("history").innerHTML="";
- if(!Array.isArray(list)||!list.length){$("history").textContent="Todavía no hay aparcamientos guardados.";return}
- list.slice(0,5).forEach(p=>{
-  const d=document.createElement("div");d.className="history-item";
-  const title=document.createElement("strong");title.textContent=p.vid+" · "+new Date(p.ts).toLocaleString("es-ES");
-  const detail=document.createElement("small");detail.textContent=p.lat.toFixed(5)+", "+p.lng.toFixed(5)+" · ±"+Math.round(p.acc||0)+" m";
-  d.append(title,detail);
-  if(p.photo){const im=document.createElement("img");im.className="preview";im.src=p.photo;im.alt="Foto del aparcamiento";d.append(im)}
-  $("history").append(d);
- });
-}
-function status(text,type){$("status").textContent=text;$("dot").className="dot "+(type||"");}
-$("locate").onclick=()=>{
- if(!window.isSecureContext||!navigator.geolocation){status("GPS no disponible","");$("message").textContent="Abre PARKLY desde una dirección HTTPS.";return}
- $("locate").disabled=true;$("locate").textContent="Buscando señal GPS…";status("Obteniendo ubicación","wait");$("message").textContent="";
- navigator.geolocation.getCurrentPosition(pos=>{
-  position={lat:pos.coords.latitude,lng:pos.coords.longitude,acc:pos.coords.accuracy,ts:new Date(pos.timestamp).toISOString()};
-  $("lat").textContent=position.lat.toFixed(6);$("lng").textContent=position.lng.toFixed(6);$("accuracy").textContent="± "+Math.round(position.acc)+" m";$("time").textContent=new Date(position.ts).toLocaleTimeString("es-ES");
-  $("coords").hidden=false;$("save").disabled=false;$("locate").disabled=false;$("locate").textContent="Actualizar ubicación";status("Ubicación obtenida", "good");
-  $("gpsHint").textContent=position.acc>50?"La precisión es baja. Si puedes, sal al exterior y vuelve a intentarlo.":"La ubicación está lista para guardarse.";
- },err=>{
-  $("locate").disabled=false;$("locate").textContent="Intentar de nuevo";
-  const m=err.code===1?"Permiso denegado. Activa Ubicación en los permisos del navegador.":err.code===2?"No se ha podido determinar la ubicación. Activa el GPS y prueba en el exterior.":"Se agotó el tiempo de espera. Vuelve a intentarlo.";
-  status("No se pudo obtener el GPS","");$("message").textContent=m;$("message").className="message error";
- },{enableHighAccuracy:true,timeout:25000,maximumAge:0});
+$("go").onclick=function(){
+ var b=$("go");
+ if(!window.isSecureContext||!navigator.geolocation){st("Este navegador no admite GPS aquí (hace falta HTTPS).","bad");return}
+ b.disabled=true;st("Obteniendo tu ubicación…");
+ navigator.geolocation.getCurrentPosition(function(g){
+  var p={vid:VID,lat:g.coords.latitude,lng:g.coords.longitude,acc:g.coords.accuracy,ts:new Date(g.timestamp).toISOString()};
+  var ok=save(p);
+  st((ok?"Ubicación guardada ✓":"Guardada solo en el enlace (el navegador no permite almacenar)")+" · ± "+Math.round(p.acc)+" m"+(p.acc>50?"\nPrecisión baja.":"")+"\nAbriendo el mapa…",ok?"ok":"bad");
+  setTimeout(function(){location.href=nav(p)},1300);
+ },function(e){
+  b.disabled=false;
+  if(e.code===1)st("Permiso de ubicación denegado. En Chrome: toca el candado junto a la dirección → Permisos → Ubicación → Permitir, y recarga.","bad");
+  else if(e.code===2)st("No se pudo calcular tu posición. Activa el GPS y prueba al aire libre.","bad");
+  else st("Tiempo agotado. Vuelve a tocar el botón.","bad");
+ },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
 };
-$("photo").onchange=()=>{
- const f=$("photo").files[0];photoData=null;$("preview").hidden=true;if(!f)return;
- if(!f.type.startsWith("image/"))return;
- const reader=new FileReader();reader.onload=()=>{
-  const im=new Image();im.onload=()=>{
-   const scale=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);
-   c.getContext("2d").drawImage(im,0,0,c.width,c.height);photoData=c.toDataURL("image/jpeg",.72);$("preview").src=photoData;$("preview").hidden=false;
-  };im.src=reader.result;
- };reader.readAsDataURL(f);
-};
-$("save").onclick=()=>{
- if(!position)return;
- const g=vehicles(),vid=$("vehicle").value,limit=Math.max(0,Math.min(1440,Number($("limit").value)||0));
- const p={...position,vid,limit,photo:photoData};
- let hist=read(KEY,[]);if(!Array.isArray(hist))hist=[];hist.unshift(p);hist=hist.slice(0,20);
- if(!write(KEY,hist)){$("message").textContent="No hay espacio suficiente para guardar. Prueba quitando la fotografía.";$("message").className="message error";return}
- write(DEST,{lat:p.lat,lng:p.lng,ts:p.ts,parked:Date.now(),vid:p.vid,limit:p.limit});
- $("message").textContent="¡Aparcamiento guardado! Ya puedes encontrar tu coche en el mapa.";$("message").className="message good";
- status("Aparcamiento guardado","good");$("save").disabled=true;renderHistory();
-};
-$("refresh").onclick=vehicles;
-vehicles();renderHistory();
+$("st").style.whiteSpace="pre-line";
 })();
-</script></body></html>
+</script>
+</body>
+</html>

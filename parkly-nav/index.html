@@ -58,8 +58,6 @@ input.f{width:100%;font:inherit;color:#fff;background:#0a0a0c;border:1px solid v
 <body>
 <div id="map"></div>
 <div id="top"><b>PARK<i>LY</i></b><small id="sub">MAPA</small></div>
-<div id="load">Cargando mapa…</div>
-<div id="err" hidden><div id="errt"></div><button id="retry">REINTENTAR</button></div>
 <div id="tools"><button id="t3d" title="Alternar vista 3D / 2D" aria-label="Alternar 3D">3D</button><button id="tme" title="Mi posición" aria-label="Mi posición">📍</button><button id="tcar" title="Ir al coche" aria-label="Ir al coche">🚗</button><button id="tlist" title="Historial y garaje" aria-label="Historial y garaje">📋</button></div>
 <div id="sheet" hidden><div class="shh"><b id="shT">PARKLY</b><div style="display:flex;gap:6px"><button id="tabH">Historial</button><button id="tabG">Garaje</button><button id="shX" aria-label="Cerrar">✕</button></div></div><div id="shB"></div></div>
 <div id="card">
@@ -241,7 +239,6 @@ async function boot(){
  map.on("movestart",function(e){if(e&&e.originalEvent)follow=false});
  map.on("error",function(e){tileErr++;if(!loaded&&tileErr>=3)showErr("El mapa no puede cargar teselas (OpenFreeMap). Comprueba tu conexión.")});
  map.on("idle",function(){loaded=true;$("load").hidden=true;$("err").hidden=true});
- setTimeout(function(){if(!loaded)showErr("El mapa tarda demasiado en cargar. Comprueba tu conexión o reintenta.")},1200000);
  map.on("load",function(){
   map.addSource("acc",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
   map.addLayer({id:"acc-fill",type:"fill",source:"acc",paint:{"fill-color":"#3b82f6","fill-opacity":.14}});

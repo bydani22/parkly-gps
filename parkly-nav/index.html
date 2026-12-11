@@ -500,7 +500,7 @@ $("shr").onclick=shareLink;
 /* ===== PARKLY CLOUD · Auth + invitaciones + ubicación ===== */
 var cloudClient=null,cloudUser=null,cloudSession=null,cloudGroup=null;
 var cloudBusy=false,cloudApplying=false,cloudLast=0,cloudError="",cloudNote="";
-var inviteFromUrl=(new URLSearchParams(location.search)).get("invite")||"";
+var inviteFromUrl=(new URLSearchParams(location.search)).get("invite")||"";\ntry{if(inviteFromUrl)localStorage.setItem("parkly:pending-invite",inviteFromUrl);else inviteFromUrl=localStorage.getItem("parkly:pending-invite")||""}catch(e){}
 var cloudPushTimer=null;
 function cloudTxt(){if(!cloudClient)return " · nube no disponible";if(!cloudUser)return " · inicia sesión";if(!cloudGroup)return " · configura tu grupo";if(cloudError)return " · nube: error";return cloudLast?" · nube sincronizada":" · nube conectando…"}
 function note(t){cloudNote=t||"";msg(cloudNote);if(tab==="s"&&!$("sheet").hidden)rSheet()}
@@ -522,7 +522,7 @@ async function cloudInit(){
 }
 async function cloudAuth(mode,email,password){
  cloudError="";cloudNote="";
- var r=mode==="signup"?await cloudClient.auth.signUp({email:email,password:password}):await cloudClient.auth.signInWithPassword({email:email,password:password});
+ var r=mode==="signup"?await cloudClient.auth.signUp({email:email,password:password,options:{emailRedirectTo:location.origin+location.pathname}}):await cloudClient.auth.signInWithPassword({email:email,password:password});
  if(r.error)throw r.error;
  if(mode==="signup"&&!r.data.session){note("Cuenta creada. Revisa tu correo y confirma la dirección antes de iniciar sesión.");return}
  cloudSession=r.data.session;cloudUser=r.data.user;await cloudMembership();
@@ -543,7 +543,7 @@ async function cloudJoinInvite(code){
  var r=await cloudClient.rpc("join_parkly_invite",{p_code:code});if(r.error)throw r.error;
  cloudGroup=r.data;cloudError="";cloudNote="Te has unido al grupo PARKLY.";
  try{var u=new URL(location.href);u.searchParams.delete("invite");history.replaceState(null,"",u.pathname+u.search+u.hash)}catch(e){}
- inviteFromUrl="";await syncNow(false);ui();rSheet();
+ inviteFromUrl="";try{localStorage.removeItem("parkly:pending-invite")}catch(e){}await syncNow(false);ui();rSheet();
 }
 async function syncNow(pushLocal){
  if(!cloudReady()||cloudBusy)return;cloudBusy=true;

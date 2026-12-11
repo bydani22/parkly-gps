@@ -110,7 +110,7 @@ body.sh #bottom-nav{display:none}
 body.sh #tools{display:none}
 @media(min-width:700px){
  #card{left:22px;right:auto;bottom:22px;width:440px;padding:18px}
- #bottom-nav{left:22px;right:auto;bottom:22px;width:440px;transform:translateY(78px)}
+ #bottom-nav{left:auto;right:22px;bottom:22px;width:270px;transform:none}
  body.sh #bottom-nav{display:grid}
  #tools{right:22px;top:110px}
  #sheet{left:auto;right:18px;bottom:18px;width:min(460px,calc(100vw - 36px));max-height:78vh;border:1px solid rgba(255,255,255,.12);border-radius:24px}
@@ -130,7 +130,7 @@ body.sh #tools{display:none}
 <div id="vig"></div>
 <div id="top"><b>PARK<i>LY</i></b><small id="sub">MAPA</small></div>
 <div id="err" hidden><div id="errt"></div><button id="retry">REINTENTAR</button></div>
-<div id="tools" aria-label="Controles del mapa"><button id="t3d" title="Alternar vista 3D / 2D" aria-label="Alternar vista 3D">3D</button><button id="tme" title="Mi ubicación" aria-label="Mi ubicación">⌖</button><button id="tcar" title="Centrar en mi coche" aria-label="Centrar en mi coche">⌖</button></div>
+<div id="tools" aria-label="Controles del mapa"><button id="t3d" title="Alternar vista 3D / 2D" aria-label="Alternar vista 3D">3D</button><button id="tme" title="Mi ubicación" aria-label="Mi ubicación">◎</button><button id="tcar" title="Centrar en mi coche" aria-label="Centrar en mi coche">⌖</button></div>
 <div id="sheet" hidden><div class="shh"><b id="shT">Tu PARKLY</b><div style="display:flex;gap:6px"><button id="tabH">Historial</button><button id="tabG">Garaje</button><button id="tabS">Nube</button><button id="shX" aria-label="Cerrar">✕</button></div></div><div id="shB"></div></div>
 <nav id="bottom-nav" aria-label="Navegación principal"><button id="tlist" class="nav-item" aria-label="Abrir historial"><span class="nav-ico">◷</span><span>Historial</span></button><button id="tgarage" class="nav-item" aria-label="Abrir garaje"><span class="nav-ico">▣</span><span>Garaje</span></button><button id="tsync" class="nav-item" aria-label="Compartir y sincronizar"><span class="nav-ico">☁</span><span>Compartir</span></button></nav>
 <div id="card">

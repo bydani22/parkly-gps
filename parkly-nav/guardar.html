@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PARKLY · Guardar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<style>
+:root{--y:#ffd60a;--mut:#9a9aa4;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#f4f4f4;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));text-align:center}
+h1{font-size:26px;letter-spacing:.4em;margin:0 0 6px;font-weight:800}h1 i{color:var(--y);font-style:normal}
+.v{color:var(--mut);font-size:12px;letter-spacing:.14em;margin-bottom:34px}
+#go{width:min(320px,100%);aspect-ratio:1;border-radius:50%;border:2px solid var(--y);background:radial-gradient(circle,#1b1706,#050505);color:var(--y);font:inherit;font-size:20px;font-weight:800;letter-spacing:.08em;cursor:pointer;box-shadow:0 0 40px #ffd60a44,inset 0 0 30px #ffd60a22;transition:transform .15s}
+#go:active{transform:scale(.96)}#go:disabled{opacity:.6;animation:pu 1.2s infinite}
+@keyframes pu{50%{box-shadow:0 0 70px #ffd60a99,inset 0 0 30px #ffd60a33}}
+#st{margin-top:28px;min-height:48px;font-size:15px}.ok{color:var(--ok)}.bad{color:var(--bad)}.mut{color:var(--mut)}
+a{color:var(--y)}
+</style>
+</head>
+<body>
+<h1>PARK<i>LY</i></h1>
+<div class="v" id="v"></div>
+<button id="go">GUARDAR<br>UBICACIÓN</button>
+<div id="st" class="mut">Toca para guardar dónde has aparcado.</div>
+<script>
+(function(){
+"use strict";
+var HK="parklygps:v1",MAX=20;
+function $(i){return document.getElementById(i)}
+var q=new URLSearchParams(location.search).get("v")||"";
+var VID=/^[A-Za-z0-9-]{3,24}$/.test(q)?q:"PARKLY-001";
+$("v").textContent=VID;
+function st(t,c){var e=$("st");e.className=c||"mut";e.textContent=t}
+function mapUrl(p){
+ var u=new URL("index.html",location.href);
+ u.searchParams.set("lat",p.lat.toFixed(6));
+ u.searchParams.set("lng",p.lng.toFixed(6));
+ u.searchParams.set("ts",p.ts);
+ return u.href;
+}
+function save(p){
+ var l=[];
+ try{l=JSON.parse(localStorage.getItem(HK)||"[]");if(!Array.isArray(l))l=[]}catch(e){l=[]}
+ l.unshift(p);l=l.slice(0,MAX);
+ try{localStorage.setItem(HK,JSON.stringify(l));return true}catch(e){return false}
+}
+$("go").onclick=function(){
+ var b=$("go");
+ if(!window.isSecureContext||!navigator.geolocation){st("Este navegador no admite GPS aquí (hace falta HTTPS).","bad");return}
+ b.disabled=true;st("Obteniendo tu ubicación…");
+ navigator.geolocation.getCurrentPosition(function(g){
+  var p={vid:VID,lat:g.coords.latitude,lng:g.coords.longitude,acc:g.coords.accuracy,ts:new Date(g.timestamp).toISOString()};
+  var ok=save(p);
+  st((ok?"Ubicación guardada ✓":"No se pudo guardar en el historial; abriendo el mapa con la ubicación")+" · ± "+Math.round(p.acc)+" m"+(p.acc>50?"\nPrecisión baja.":"")+"\nAbriendo el mapa…",ok?"ok":"bad");
+  setTimeout(function(){location.href=mapUrl(p)},900);
+ },function(e){
+  b.disabled=false;
+  if(e.code===1)st("Permiso de ubicación denegado. En Chrome: toca el candado junto a la dirección → Permisos → Ubicación → Permitir, y recarga.","bad");
+  else if(e.code===2)st("No se pudo calcular tu posición. Activa el GPS y prueba al aire libre.","bad");
+  else st("Tiempo agotado. Vuelve a tocar el botón.","bad");
+ },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+};
+$("st").style.whiteSpace="pre-line";
+})();
+</script>
+</body>
+</html>

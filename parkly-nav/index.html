@@ -500,7 +500,8 @@ $("shr").onclick=shareLink;
 /* ===== PARKLY CLOUD · Auth + invitaciones + ubicación ===== */
 var cloudClient=null,cloudUser=null,cloudSession=null,cloudGroup=null;
 var cloudBusy=false,cloudApplying=false,cloudLast=0,cloudError="",cloudNote="";
-var inviteFromUrl=(new URLSearchParams(location.search)).get("invite")||"";\ntry{if(inviteFromUrl)localStorage.setItem("parkly:pending-invite",inviteFromUrl);else inviteFromUrl=localStorage.getItem("parkly:pending-invite")||""}catch(e){}
+var inviteFromUrl=(new URLSearchParams(location.search)).get("invite")||"";
+try{if(inviteFromUrl)localStorage.setItem("parkly:pending-invite",inviteFromUrl);else inviteFromUrl=localStorage.getItem("parkly:pending-invite")||""}catch(e){}
 var cloudPushTimer=null;
 function cloudTxt(){if(!cloudClient)return " · nube no disponible";if(!cloudUser)return " · inicia sesión";if(!cloudGroup)return " · configura tu grupo";if(cloudError)return " · nube: error";return cloudLast?" · nube sincronizada":" · nube conectando…"}
 function note(t){cloudNote=t||"";msg(cloudNote);if(tab==="s"&&!$("sheet").hidden)rSheet()}

@@ -550,8 +550,16 @@ async function syncNow(pushLocal){
  try{
   if(pushLocal&&DEST){var w=await cloudClient.from("parkly_location").upsert({group_id:cloudGroup,lat:DEST.lat,lng:DEST.lng,accuracy_m:null},{onConflict:"group_id"});if(w.error)throw w.error}
   var r=await cloudClient.from("parkly_location").select("lat,lng,updated_at,accuracy_m").eq("group_id",cloudGroup).maybeSingle();if(r.error)throw r.error;
-  if(r.data){var ts=Date.parse(r.data.updated_at)||0,localTs=DEST?(+DEST.ts||0):0;if(!DEST||ts>localTs){cloudApplying=true;setDest({lat:Number(r.data.lat),lng:Number(r.data.lng),ts:ts,src:"nube"},true);cloudApplying=false}}
-  else if(DEST&&!pushLocal){var w2=await cloudClient.from("parkly_location").upsert({group_id:cloudGroup,lat:DEST.lat,lng:DEST.lng,accuracy_m:null},{onConflict:"group_id"});if(w2.error)throw w2.error}
+  if(r.data){
+   var ts=Date.parse(r.data.updated_at)||0,localTs=DEST?(+DEST.ts||0):0;
+   if(!DEST||ts>localTs){
+    cloudApplying=true;setDest({lat:Number(r.data.lat),lng:Number(r.data.lng),ts:ts,src:"nube"},true);cloudApplying=false;
+   }else if(DEST&&localTs>ts){
+    var w2=await cloudClient.from("parkly_location").upsert({group_id:cloudGroup,lat:DEST.lat,lng:DEST.lng,accuracy_m:null},{onConflict:"group_id"});if(w2.error)throw w2.error;
+   }
+  }else if(DEST){
+   var w3=await cloudClient.from("parkly_location").upsert({group_id:cloudGroup,lat:DEST.lat,lng:DEST.lng,accuracy_m:null},{onConflict:"group_id"});if(w3.error)throw w3.error;
+  }
   cloudLast=Date.now();cloudError="";
  }catch(e){cloudApplying=false;cloudError=e&&e.message?e.message:"Error de sincronización"}
  finally{cloudBusy=false;ui();if(tab==="s"&&!$("sheet").hidden)rSheet()}

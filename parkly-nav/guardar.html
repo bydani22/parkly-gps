@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PARKLY · Guardar aparcamiento</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a0d">
+<style>
+:root{color-scheme:dark;--yellow:#ffd60a;--muted:#a1a1aa;--line:rgba(255,255,255,.1)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#090a0d;color:#f5f5f5;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 22px calc(28px + env(safe-area-inset-bottom));text-align:center;background:radial-gradient(ellipse at 50% 42%,#24200c 0,transparent 46%),#090a0d}
+.brand{font-size:25px;font-weight:950;letter-spacing:.3em;margin-bottom:8px}.brand i{font-style:normal;color:var(--yellow)}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:.19em;color:var(--muted);text-transform:uppercase}
+.panel{width:min(420px,100%);margin-top:34px;padding:26px 20px 22px;border:1px solid var(--line);border-radius:28px;background:rgba(19,20,25,.92);box-shadow:0 24px 70px #0008;backdrop-filter:blur(20px)}
+.car{width:58px;height:58px;display:grid;place-items:center;margin:0 auto 16px;border-radius:20px;background:#ffd60a18;color:var(--yellow);font-size:28px}
+h1{font-size:22px;letter-spacing:-.04em;margin:0 0 6px}
+.v{font-size:11px;color:var(--muted);letter-spacing:.12em;margin-bottom:20px}
+.desc{max-width:290px;margin:0 auto 22px;color:#b8bac2;font-size:13px}
+#go{width:100%;min-height:58px;border:0;border-radius:18px;background:var(--yellow);color:#111;font:900 14px/1 system-ui;letter-spacing:.07em;cursor:pointer;box-shadow:0 10px 28px #ffd60a24;transition:transform .15s}
+#go:active{transform:scale(.985)}#go:disabled{opacity:.65}
+#st{min-height:48px;margin-top:18px;font-size:13px;color:var(--muted);white-space:pre-line}
+.ok{color:#86efac!important}.bad{color:#fca5a5!important}
+.foot{margin-top:20px;color:#71717a;font-size:10px;letter-spacing:.1em}
+</style>
+</head>
+<body>
+<div class="brand">PARK<i>LY</i></div>
+<div class="eyebrow">Tu aparcamiento, siempre localizado</div>
+<main class="panel">
+ <div class="car" aria-hidden="true">⌖</div>
+ <h1>Guardar ubicación</h1>
+ <div class="v" id="v"></div>
+ <p class="desc">Guarda el punto exacto donde has aparcado para encontrar tu coche fácilmente cuando vuelvas.</p>
+ <button id="go">GUARDAR MI APARCAMIENTO</button>
+ <div id="st">Pulsa el botón y permite el acceso a tu ubicación.</div>
+</main>
+<div class="foot">PARKLY · GPS INTELIGENTE</div>
+<script>
+(function(){
+"use strict";
+var HK="parklygps:v1",MAX=20;
+function $(i){return document.getElementById(i)}
+var q=new URLSearchParams(location.search).get("v")||"";
+var VID=/^[A-Za-z0-9-]{3,24}$/.test(q)?q:"PARKLY-001";
+$("v").textContent=VID;
+function st(t,c){var e=$("st");e.className=c||"";e.textContent=t}
+function mapUrl(p){
+ var u=new URL("index.html",location.href);
+ u.searchParams.set("lat",p.lat.toFixed(6));
+ u.searchParams.set("lng",p.lng.toFixed(6));
+ u.searchParams.set("ts",p.ts);
+ return u.href;
+}
+function save(p){
+ var l=[];
+ try{l=JSON.parse(localStorage.getItem(HK)||"[]");if(!Array.isArray(l))l=[]}catch(e){l=[]}
+ l.unshift(p);l=l.slice(0,MAX);
+ try{localStorage.setItem(HK,JSON.stringify(l));return true}catch(e){return false}
+}
+$("go").onclick=function(){
+ var b=$("go");
+ if(!window.isSecureContext||!navigator.geolocation){st("Este navegador no admite GPS aquí. Necesitas abrir PARKLY mediante HTTPS.","bad");return}
+ b.disabled=true;b.textContent="LOCALIZANDO…";st("Obteniendo tu ubicación…");
+ navigator.geolocation.getCurrentPosition(function(g){
+  var p={vid:VID,lat:g.coords.latitude,lng:g.coords.longitude,acc:g.coords.accuracy,ts:new Date(g.timestamp).toISOString()};
+  var ok=save(p);
+  st((ok?"Aparcamiento guardado ✓":"No se pudo guardar en el historial; se abrirá el mapa")+" · precisión ± "+Math.round(p.acc)+" m"+(p.acc>50?"\nLa precisión es baja.":"")+"\nAbriendo el mapa…",ok?"ok":"bad");
+  setTimeout(function(){location.href=mapUrl(p)},900);
+ },function(e){
+  b.disabled=false;b.textContent="GUARDAR MI APARCAMIENTO";
+  if(e.code===1)st("Permiso de ubicación denegado. En los ajustes del navegador, permite el acceso a la ubicación y vuelve a intentarlo.","bad");
+  else if(e.code===2)st("No se pudo calcular tu posición. Activa el GPS y prueba al aire libre.","bad");
+  else st("Se agotó el tiempo de espera. Vuelve a intentarlo.","bad");
+ },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+};
+})();
+</script>
+</body>
+</html>

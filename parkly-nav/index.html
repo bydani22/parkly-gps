@@ -73,6 +73,7 @@ input.f{width:100%;font:inherit;color:#fff;background:#0a0a0c;border:1px solid v
 </div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
 /* ===== CONFIGURACIÓN =====
@@ -82,8 +83,8 @@ input.f{width:100%;font:inherit;color:#fff;background:#0a0a0c;border:1px solid v
 var ORS_KEY="";
 /* Sincronización entre móviles (opcional, gratis con Supabase).
    Si lo dejas vacío, PARKLY funciona exactamente igual que antes (solo local). */
-var SB_URL="";   /* ej: https://abcdxyz.supabase.co */
-var SB_KEY="";   /* clave "anon" / "publishable" del proyecto */
+var SB_URL="https://vmqcducwgtwzewlojpeb.supabase.co";
+var SB_KEY="sb_publishable_EsBcU03QtNqdcCmILftofw_YUibCpwK"; // Clave publishable: segura para el cliente con RLS correctamente configurado.
 var STYLE_URL="https://tiles.openfreemap.org/styles/liberty";
 var WALK_MS=1.35;
 
@@ -496,102 +497,102 @@ function shareLink(){
 $("tlist").onclick=function(){openSheet("h")};$("shX").onclick=closeSheet;$("tsync").onclick=function(){openSheet("s")};
 $("tabH").onclick=function(){tab="h";editId=null;confirmId=null;rSheet()};$("tabG").onclick=function(){tab="g";editId=null;confirmId=null;rSheet()};$("tabS").onclick=function(){tab="s";editId=null;confirmId=null;rSheet()};
 $("shr").onclick=shareLink;
-/* ===== Sincronización entre móviles (Supabase, opcional) =====
-   Todos los móviles con el mismo código comparten: ubicación del coche, historial y garaje.
-   Se fusiona por fecha: gana siempre lo más reciente y nunca se pierde un aparcamiento. */
-function validCode(c){return typeof c==="string"&&/^[A-Za-z0-9]{8,32}$/.test(c)}
-var SY=(function(){var s=sj("parkly:sync",{});return{code:validCode(s.code)?s.code:"",gt:+s.gt||0,del:Array.isArray(s.del)?s.del.filter(function(k){return typeof k==="string"}).slice(-80):[],last:0,err:"",busy:false,again:false,noK:false,note:""}})();
-function saveSY(){sset("parkly:sync",{code:SY.code,gt:SY.gt,del:SY.del})}
-(function(){try{var q=new URLSearchParams(location.search),c=q.get("sync");if(c&&validCode(c)){SY.code=c;saveSY();if(!q.has("lat"))history.replaceState(null,"",location.pathname)}}catch(e){}})();
-function cloudOn(){return!!(SB_URL&&SB_KEY&&SY&&SY.code)}
-function cloudTxt(){if(!SB_URL||!SB_KEY||!SY)return"";if(!SY.code)return" · ☁ sin sincronizar";if(SY.err)return" · ☁ error";return SY.last?" · ☁ sincronizado":" · ☁ conectando…"}
-function note(t){SY.note=t||"";if(tab==="s")rSheet()}
-function sUI(){ui();if(tab==="s")rSheet()}
-function setCode(c){SY.code=c;SY.last=0;SY.err="";SY.note="";saveSY();ui()}
-function genCode(){var a="abcdefghjkmnpqrstuvwxyz23456789",s="",b=new Uint8Array(16);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(b);else for(var i=0;i<16;i++)b[i]=Math.floor(Math.random()*256);for(var j=0;j<16;j++)s+=a[b[j]%a.length];return s}
-function tomb(k){SY.del.push(k);SY.del=SY.del.slice(-80);saveSY()}
-function touchG(){SY.gt=Date.now();saveSY();kick()}
-function hKey(x){return x.ts+"|"+x.lat+"|"+x.lng}
-function okRec(x){return!!x&&typeof x.lat==="number"&&typeof x.lng==="number"&&okLL(x.lat,x.lng)&&!isNaN(Date.parse(x.ts))}
-function sig(p){
- var d=p.d?[p.d.lat,p.d.lng,p.d.ts].join(","):"",g=p.g&&Array.isArray(p.g.v)?p.g.t+":"+p.g.v.map(function(v){return[v.id,v.name,v.plate,v.model,v.color].join("~")}).join(";"):"";
- return(p.h||[]).filter(okRec).map(hKey).join(";")+"#"+d+"#"+g+"#"+(p.del||[]).slice().sort().join(";");
+/* ===== PARKLY CLOUD · Auth + invitaciones + ubicación ===== */
+var cloudClient=null,cloudUser=null,cloudSession=null,cloudGroup=null;
+var cloudBusy=false,cloudApplying=false,cloudLast=0,cloudError="",cloudNote="";
+var inviteFromUrl=(new URLSearchParams(location.search)).get("invite")||"";
+try{if(inviteFromUrl)localStorage.setItem("parkly:pending-invite",inviteFromUrl);else inviteFromUrl=localStorage.getItem("parkly:pending-invite")||""}catch(e){}
+var cloudPushTimer=null;
+function cloudTxt(){if(!cloudClient)return " · nube no disponible";if(!cloudUser)return " · inicia sesión";if(!cloudGroup)return " · configura tu grupo";if(cloudError)return " · nube: error";return cloudLast?" · nube sincronizada":" · nube conectando…"}
+function note(t){cloudNote=t||"";msg(cloudNote);if(tab==="s"&&!$("sheet").hidden)rSheet()}
+function cloudReady(){return !!(cloudClient&&cloudUser&&cloudGroup)}
+function kick(){if(cloudApplying||!cloudReady()||!DEST)return;clearTimeout(cloudPushTimer);cloudPushTimer=setTimeout(function(){syncNow(true)},900)}
+function touchG(){}
+function tomb(){}
+function cloudStatus(){if(cloudError)return "Error de sincronización: "+cloudError;if(!navigator.onLine)return "Sin conexión. Se actualizará al volver a conectarte.";if(cloudLast)return "Conectado · última sincronización "+new Date(cloudLast).toLocaleTimeString("es-ES");return "Conectando con PARKLY…"}
+async function cloudMembership(){if(!cloudClient||!cloudUser){cloudGroup=null;return}var r=await cloudClient.from("parkly_members").select("group_id,role").limit(1);if(r.error)throw r.error;cloudGroup=r.data&&r.data.length?r.data[0].group_id:null}
+async function cloudInit(){
+ if(!window.supabase||!window.supabase.createClient){cloudError="No se ha podido cargar Supabase JS";return}
+ cloudClient=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ var s=await cloudClient.auth.getSession();cloudSession=s.data?s.data.session:null;cloudUser=cloudSession?cloudSession.user:null;
+ if(cloudUser){try{await cloudMembership();if(cloudGroup)await syncNow(false)}catch(e){cloudError=e.message||"No se pudo cargar el grupo"}}
+ cloudClient.auth.onAuthStateChange(function(event,session){
+  cloudSession=session;cloudUser=session?session.user:null;
+  setTimeout(async function(){try{await cloudMembership();cloudError="";if(cloudGroup)await syncNow(false)}catch(e){cloudError=e.message||"Error de autenticación"}ui();if(tab==="s"&&!$("sheet").hidden)rSheet()},0);
+ });
 }
-async function sb(opt){
- var ac=new AbortController(),to=setTimeout(function(){ac.abort()},12000);
+async function cloudAuth(mode,email,password){
+ cloudError="";cloudNote="";
+ var r=mode==="signup"?await cloudClient.auth.signUp({email:email,password:password,options:{emailRedirectTo:location.origin+location.pathname}}):await cloudClient.auth.signInWithPassword({email:email,password:password});
+ if(r.error)throw r.error;
+ if(mode==="signup"&&!r.data.session){note("Cuenta creada. Revisa tu correo y confirma la dirección antes de iniciar sesión.");return}
+ cloudSession=r.data.session;cloudUser=r.data.user;await cloudMembership();
+ if(cloudGroup)await syncNow(false);
+ note(cloudGroup?"Sesión iniciada y grupo conectado.":"Sesión iniciada. Ahora crea un grupo o acepta una invitación.");ui();rSheet();
+}
+async function cloudCreateGroup(){var r=await cloudClient.rpc("create_parkly_group",{p_name:"Mi PARKLY"});if(r.error)throw r.error;cloudGroup=r.data;cloudError="";note("Grupo creado. Genera una invitación para el otro móvil.");await syncNow(false);ui();rSheet()}
+async function cloudCreateInvite(){
+ var r=await cloudClient.rpc("create_parkly_invite",{p_group_id:cloudGroup});if(r.error)throw r.error;
+ var url=new URL(location.href);url.search="";url.hash="";url.searchParams.set("invite",r.data);
+ cloudNote="Invitación creada. Enlace válido durante 7 días.";rSheet();
+ var wrap=$("shB"),p=E("div","it");p.appendChild(E("div","tt","Invitación lista"));
+ var inp=E("input","f");inp.readOnly=true;inp.value=url.href;p.appendChild(inp);
+ p.appendChild(btn("COPIAR ENLACE",function(){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url.href).then(function(){note("Enlace copiado. Envíalo al segundo móvil.")},function(){inp.select();note("Selecciona y copia el enlace.")});else{inp.select();note("Selecciona y copia el enlace.")}},"pri2"));wrap.appendChild(p);
+}
+async function cloudJoinInvite(code){
+ if(!code||!/^[0-9a-f-]{36}$/i.test(code))throw new Error("El código de invitación no es válido.");
+ var r=await cloudClient.rpc("join_parkly_invite",{p_code:code});if(r.error)throw r.error;
+ cloudGroup=r.data;cloudError="";cloudNote="Te has unido al grupo PARKLY.";
+ try{var u=new URL(location.href);u.searchParams.delete("invite");history.replaceState(null,"",u.pathname+u.search+u.hash)}catch(e){}
+ inviteFromUrl="";try{localStorage.removeItem("parkly:pending-invite")}catch(e){}await syncNow(false);ui();rSheet();
+}
+async function syncNow(pushLocal){
+ if(!cloudReady()||cloudBusy)return;cloudBusy=true;
  try{
-  opt=opt||{};opt.signal=ac.signal;
-  var h={apikey:SB_KEY,"Content-Type":"application/json","x-parkly-room":SY.code};
-  if(/^eyJ/.test(SB_KEY))h.Authorization="Bearer "+SB_KEY;
-  for(var k in(opt.headers||{}))h[k]=opt.headers[k];opt.headers=h;
-  var r=await fetch(SB_URL.replace(/\/+$/,"")+"/rest/v1/parkly_sync"+(opt.path||""),opt);
-  if(!r.ok)throw new Error("HTTP "+r.status);return r;
- }finally{clearTimeout(to)}
+  if(pushLocal&&DEST){var w=await cloudClient.from("parkly_location").upsert({group_id:cloudGroup,lat:DEST.lat,lng:DEST.lng,accuracy_m:null},{onConflict:"group_id"});if(w.error)throw w.error}
+  var r=await cloudClient.from("parkly_location").select("lat,lng,updated_at,accuracy_m").eq("group_id",cloudGroup).maybeSingle();if(r.error)throw r.error;
+  if(r.data){
+   var ts=Date.parse(r.data.updated_at)||0,localTs=DEST?(+DEST.ts||0):0;
+   if(!DEST||ts>localTs){
+    cloudApplying=true;setDest({lat:Number(r.data.lat),lng:Number(r.data.lng),ts:ts,src:"nube"},true);cloudApplying=false;
+   }else if(DEST&&localTs>ts){
+    var w2=await cloudClient.from("parkly_location").upsert({group_id:cloudGroup,lat:DEST.lat,lng:DEST.lng,accuracy_m:null},{onConflict:"group_id"});if(w2.error)throw w2.error;
+   }
+  }else if(DEST){
+   var w3=await cloudClient.from("parkly_location").upsert({group_id:cloudGroup,lat:DEST.lat,lng:DEST.lng,accuracy_m:null},{onConflict:"group_id"});if(w3.error)throw w3.error;
+  }
+  cloudLast=Date.now();cloudError="";
+ }catch(e){cloudApplying=false;cloudError=e&&e.message?e.message:"Error de sincronización"}
+ finally{cloudBusy=false;ui();if(tab==="s"&&!$("sheet").hidden)rSheet()}
 }
-async function cloudGet(){var r=await sb({path:"?room=eq."+encodeURIComponent(SY.code)+"&select=data"});var j=await r.json();return j&&j[0]?j[0].data:null}
-async function cloudPut(p){await sb({path:"?on_conflict=room",method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({room:SY.code,data:p,updated_at:new Date().toISOString()})})}
-function mergeAll(rm){
- rm=rm||{};var del={};
- SY.del=SY.del.concat(Array.isArray(rm.del)?rm.del:[]).filter(function(k,i,a){return typeof k==="string"&&a.indexOf(k)===i}).slice(-80);saveSY();
- SY.del.forEach(function(k){del[k]=1});
- /* historial: unión de ambos lados sin los eliminados (se conservan las fotos locales) */
- var loc=sj(HK,[]);if(!Array.isArray(loc))loc=[];
- var seen={},out=[];
- loc.concat(Array.isArray(rm.h)?rm.h:[]).forEach(function(x){if(!okRec(x))return;var k=hKey(x);if(del[k]||seen[k])return;seen[k]=1;out.push(x)});
- out.sort(function(a,b){return Date.parse(b.ts)-Date.parse(a.ts)});out=out.slice(0,20);
- if(JSON.stringify(out.map(hKey))!==JSON.stringify(loc.filter(okRec).map(hKey)))sset(HK,out);
- /* destino: gana el más reciente */
- var C=[];[DEST,rm.d].forEach(function(d){if(d&&typeof d.lat==="number"&&typeof d.lng==="number"&&okLL(d.lat,d.lng)&&typeof d.ts==="number"&&!del["d|"+d.lat+"|"+d.lng])C.push(d)});
- C.sort(function(a,b){return b.ts-a.ts});var w=C[0]||null;
- if(w&&w!==DEST){
-  if(DEST&&DEST.lat===w.lat&&DEST.lng===w.lng){DEST.ts=w.ts;if(w.parked)DEST.parked=w.parked;try{localStorage.setItem("parkly:dest",JSON.stringify(DEST))}catch(e){}}
-  else setDest({lat:w.lat,lng:w.lng,ts:w.ts,parked:w.parked||null,src:"nube"},true);
- }
- /* garaje: gana la última edición */
- var g=rm.g;
- if(g&&Array.isArray(g.v)&&+g.t>SY.gt){
-  GAR.v=g.v.filter(function(x){return x&&typeof x.id==="string"&&/^[A-Za-z0-9-]{3,24}$/.test(x.id)}).map(function(x){return{id:x.id,name:String(x.name||x.id).slice(0,30),plate:String(x.plate||"").slice(0,12),model:String(x.model||"").slice(0,30),color:/^#[0-9a-f]{6}$/i.test(x.color)?x.color:"#ffffff"}});
-  SY.gt=+g.t;saveSY();syncGar();sset(GK,GAR);ui();if(editId===null)rSheet();
- }
- return{h:out.map(function(x){var o={};for(var k in x)if(k!=="photo")o[k]=x[k];return o}),d:w?{lat:w.lat,lng:w.lng,ts:w.ts,parked:w.parked||null}:null,g:{t:SY.gt,v:GAR.v},del:SY.del.slice()};
-}
-async function syncNow(){
- if(!cloudOn())return;
- if(SY.busy){SY.again=true;return}
- SY.busy=true;SY.again=false;
- try{
-  var rm=await cloudGet();
-  SY.noK=true;var p=mergeAll(rm);SY.noK=false;
-  if(!rm||sig(p)!==sig(rm))await cloudPut(p);
-  SY.last=Date.now();SY.err="";
- }catch(e){SY.noK=false;SY.err=(e&&e.name==="AbortError")?"sin respuesta":((e&&e.message)||"error")}
- SY.busy=false;sUI();
- if(SY.again)setTimeout(syncNow,300);
-}
-var kt=null;
-function kick(){if(!SY||SY.noK||!cloudOn())return;clearTimeout(kt);kt=setTimeout(syncNow,1500)}
+function cloudSignOut(){if(!cloudClient)return;cloudClient.auth.signOut().then(function(){cloudUser=null;cloudSession=null;cloudGroup=null;cloudLast=0;cloudError="";ui();rSheet()})}
 function rSync(b){
- if(SY.note)b.appendChild(E("p","mut",SY.note));
- if(!SB_URL||!SB_KEY){b.appendChild(E("p","mut","La nube no está configurada. Rellena SB_URL y SB_KEY al principio del código (cuenta gratuita de Supabase)."));return}
- if(!SY.code){
-  b.appendChild(E("p","mut","Sincroniza varios móviles: todos verán el mismo coche, historial y garaje."));
-  b.appendChild(btn("CREAR CÓDIGO NUEVO",function(){setCode(genCode());rSheet();syncNow()},"pri2"));
-  var i=E("input","f");i.placeholder="…o pega el código de otro móvil";i.maxLength=32;b.appendChild(i);
-  b.appendChild(btn("UNIRME",function(){var c=i.value.trim();if(!validCode(c)){note("Código no válido (8 a 32 letras o números).");return}setCode(c);rSheet();syncNow()}));
-  return;
+ if(cloudNote)b.appendChild(E("p","mut",cloudNote));
+ if(!cloudClient){b.appendChild(E("p","mut","No se ha podido iniciar la conexión con Supabase. Recarga la página y comprueba tu conexión."));return}
+ if(!cloudUser){
+  b.appendChild(E("p","mut","Inicia sesión o crea una cuenta. Cada persona debe tener su propia cuenta."));
+  var email=E("input","f");email.type="email";email.autocomplete="email";email.placeholder="Correo electrónico";
+  var pass=E("input","f");pass.type="password";pass.autocomplete="current-password";pass.placeholder="Contraseña (mínimo 6 caracteres)";
+  b.appendChild(email);b.appendChild(pass);
+  b.appendChild(btn("INICIAR SESIÓN",function(){if(!email.value.trim()||!pass.value){note("Escribe tu correo y contraseña.");return}cloudAuth("login",email.value.trim(),pass.value).catch(function(e){note(e.message||"No se pudo iniciar sesión")})},"pri2"));
+  b.appendChild(btn("CREAR CUENTA",function(){if(!email.value.trim()||pass.value.length<6){note("Escribe un correo y una contraseña de al menos 6 caracteres.");return}cloudAuth("signup",email.value.trim(),pass.value).catch(function(e){note(e.message||"No se pudo crear la cuenta")})}));return;
  }
- var c=E("div","it");c.appendChild(E("div","tt","Sincronización activa"));
- c.appendChild(E("div","co","Código: "+SY.code+" (no lo compartas con desconocidos)"));
- c.appendChild(E("div","co",SY.err?"Error: "+SY.err:SY.last?"Última sincronización: "+new Date(SY.last).toLocaleTimeString("es-ES"):"Conectando…"));
- var row=E("div","r");row.appendChild(btn("SINCRONIZAR YA",function(){syncNow()},"pri2"));
- row.appendChild(btn("ENLACE PARA OTRO MÓVIL",function(){shareText(location.origin+location.pathname+"?sync="+SY.code,"Sincronizar PARKLY","Abre este enlace para ver mi coche en PARKLY:")}));
- c.appendChild(row);
- var r2=E("div","r");r2.appendChild(btn(confirmId==="sync"?"¿SEGURO? PULSA OTRA VEZ":"DESACTIVAR EN ESTE MÓVIL",function(){if(confirmId!=="sync"){confirmId="sync";rSheet();return}confirmId=null;setCode("");rSheet()},"dan"));
- c.appendChild(r2);b.appendChild(c);
+ b.appendChild(E("div","it","Sesión: "+cloudUser.email));b.appendChild(E("p","mut",cloudStatus()));
+ if(!cloudGroup){
+  b.appendChild(E("p","mut","Crea un grupo en este móvil o acepta el enlace de invitación."));
+  b.appendChild(btn("CREAR MI GRUPO",function(){cloudCreateGroup().catch(function(e){note(e.message||"No se pudo crear el grupo")})},"pri2"));
+  var inv=E("input","f");inv.placeholder="Código de invitación";inv.value=inviteFromUrl;b.appendChild(inv);
+  b.appendChild(btn("UNIRME CON INVITACIÓN",function(){cloudJoinInvite(inv.value.trim()).catch(function(e){note(e.message||"No se pudo aceptar la invitación")})}));
+ }else{
+  b.appendChild(E("div","it","Grupo conectado · ubicación del coche compartida"));
+  b.appendChild(btn("CREAR INVITACIÓN PARA EL OTRO MÓVIL",function(){cloudCreateInvite().catch(function(e){note(e.message||"No se pudo crear la invitación")})},"pri2"));
+  b.appendChild(btn("SINCRONIZAR AHORA",function(){syncNow(false)}));
+ }
+ b.appendChild(btn("CERRAR SESIÓN",cloudSignOut,"dan"));
 }
 setInterval(function(){if(!document.hidden)syncNow()},20000);
 syncGar();
-loadDest();ui();boot();syncNow();
+loadDest();ui();boot();cloudInit().then(function(){ui();if(tab==="s"&&!$("sheet").hidden)rSheet()}).catch(function(e){cloudError=e.message||"Error al iniciar Supabase";ui()});
 })();
 </script>
 </body>
